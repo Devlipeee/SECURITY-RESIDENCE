@@ -1,0 +1,39 @@
+test_import_preserves_credentials_history_and_source (test_import.ImportTest.test_import_preserves_credentials_history_and_source) ... ok
+test_legacy_preserves_data_maps_unit_keeps_unknown_area_hidden (test_system.MigrationTest.test_legacy_preserves_data_maps_unit_keeps_unknown_area_hidden) ... ok
+test_corrupt_embedding (test_system.RecognitionTest.test_corrupt_embedding) ... ok
+test_missing_model (test_system.RecognitionTest.test_missing_model) ... ok
+test_real_model_in_accented_directory_and_empty_image (test_system.RecognitionTest.test_real_model_in_accented_directory_and_empty_image) ... ok
+test_threshold_and_ambiguity (test_system.RecognitionTest.test_threshold_and_ambiguity) ... ok
+test_01_admin_pages (test_system.SystemTest.test_01_admin_pages) ... ok
+test_02_public_registration_pending_no_role_escalation (test_system.SystemTest.test_02_public_registration_pending_no_role_escalation) ... ok
+test_03_signup_validation (test_system.SystemTest.test_03_signup_validation) ... ok
+test_04_admin_only_pages (test_system.SystemTest.test_04_admin_only_pages) ... ok
+test_05_other_home_idor (test_system.SystemTest.test_05_other_home_idor) ... ok
+test_06_child_house_and_owner_fixed_server_side (test_system.SystemTest.test_06_child_house_and_owner_fixed_server_side) ... ok
+test_07_reject_admin_child_profile (test_system.SystemTest.test_07_reject_admin_child_profile) ... ok
+test_08_edit_deactivate (test_system.SystemTest.test_08_edit_deactivate) ... ok
+test_09_permission_and_timezone_boundaries (test_system.SystemTest.test_09_permission_and_timezone_boundaries) ... ok
+test_10_reject_disallowed_area_and_preserve_previous (test_system.SystemTest.test_10_reject_disallowed_area_and_preserve_previous) ... ok
+test_11_revoke (test_system.SystemTest.test_11_revoke) ... ok
+test_12_owner_area_inactive (test_system.SystemTest.test_12_owner_area_inactive) ... ok
+test_13_primary_resident_and_pending (test_system.SystemTest.test_13_primary_resident_and_pending) ... ok
+test_14_policy_change (test_system.SystemTest.test_14_policy_change) ... ok
+test_15_profile_edit_does_not_change_house_role (test_system.SystemTest.test_15_profile_edit_does_not_change_house_role) ... ok
+test_16_current_password_required (test_system.SystemTest.test_16_current_password_required) ... ok
+test_17_change_password (test_system.SystemTest.test_17_change_password) ... ok
+test_18_csrf_anonymous_throttling (test_system.SystemTest.test_18_csrf_anonymous_throttling) ... ok
+test_19_single_photo_duplicate_atomic_replace_delete (test_system.SystemTest.test_19_single_photo_duplicate_atomic_replace_delete) ... ok
+test_20_notice_required (test_system.SystemTest.test_20_notice_required) ... ok
+test_21_identification_to_permission_log (test_system.SystemTest.test_21_identification_to_permission_log) ... ok
+test_22_processing_failure_logs_denial (test_system.SystemTest.test_22_processing_failure_logs_denial) ... ok
+test_23_invalid_image_and_area (test_system.SystemTest.test_23_invalid_image_and_area) ... ok
+test_24_catalog_no_free_text (test_system.SystemTest.test_24_catalog_no_free_text) ... ok
+test_25_html_escape (test_system.SystemTest.test_25_html_escape) ... ok
+
+----------------------------------------------------------------------
+Ran 31 tests in 5.963s
+
+OK
+Importação concluída. Contas, hashes de senha e histórico preservados.
+Fotos antigas LBPH exigem novo cadastro. Confira responsáveis e use as áreas do novo catálogo.
+O banco original não foi alterado. Entre usando sua conta existente.

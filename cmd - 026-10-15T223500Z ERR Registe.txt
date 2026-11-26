@@ -1,0 +1,428 @@
+cmd -> "026-10-15T22:35:00Z ERR Register tunnel error from server side error="Unauthorized: Tunnel not found" connIndex=0 event=0 ip=198.41.200.23
+2026-10-15T22:35:00Z INF Retrying connection in up to 32s connIndex=0 event=0 ip=198.41.200.23
+2026-10-15T22:35:31Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256] connIndex=0 event=0 ip=198.41.200.23
+2026-10-15T22:35:33Z ERR Register tunnel error from server side error="Unauthorized: Tunnel not found" connIndex=0 event=0 ip=198.41.200.23
+2026-10-15T22:35:33Z INF Retrying connection in up to 32s connIndex=0 event=0 ip=198.41.200.23
+2026-10-16T08:48:31Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256] connIndex=0 event=0 ip=198.41.200.23
+2026-10-16T08:48:31Z ERR Failed to refresh feature selector error="lookup cfd-features.argotunnel.com: dnsquery: This operation returned because the timeout period expired."
+2026-10-16T08:48:49Z ERR Failed to refresh DNS local resolver error="lookup region1.v2.argotunnel.com: i/o timeout"
+2026-10-16T08:48:49Z ERR Failed to dial a quic connection error="failed to dial to edge with quic: timeout: handshake did not complete in time" connIndex=0 event=0 ip=198.41.200.23
+2026-10-16T08:48:49Z INF Retrying connection in up to 32s connIndex=0 event=0 ip=198.41.200.23
+2026-10-16T08:48:54Z INF Tunnel connection curve preferences: [X25519MLKEM768 CurveID(65074) CurveP256] connIndex=0 event=0 ip=198.41.192.7
+2026-10-16T08:48:54Z ERR Register tunnel error from server side error="Unauthorized: Tunnel not found" connIndex=0 event=0 ip=198.41.192.7
+2026-10-16T08:48:54Z INF Retrying connection in up to 32s connIndex=0 event=0 ip=198.41.192.7
+
+ *  History restored 
+
+PS C:\security-r                                        
+ *  History restored                             
+
+PS C:\security-residence_V1_custos> 
+PS C:\security-residence_V1_custos> C:\security-residence\.venv\Scripts\python.exe app.py                           
+Security Residence: http://127.0.0.1:5000 — Ctrl+C para encerrar
+INFO:waitress:Serving on http://127.0.0.1:5000
+PS C:\security-residence_V1_custos> C:\security-residence\.venv\Scripts\python.exe app.py
+Security Residence: http://127.0.0.1:5000 — Ctrl+C para encerrar
+INFO:waitress:Serving on http://127.0.0.1:5000
+
+
+
+
+
+
+"  outher cmd in new window -> "C:\security-residence_V1_custos> C:\security-residence\.venv\Scripts\python.exe app.py  
+Security Residence: http://127.0.0.1:5000 — Ctrl+C para encerrar
+INFO:waitress:Serving on http://127.0.0.1:5000
+
+ *  History restored 
+
+PS C:\security-residence_V1_custos> 
+ *  History restored 
+
+PS C:\security-residence_V1_custos> 
+PS C:\security-residence_V1_custos> & "C:\Program Files (x86)\cloudflared\cloudflared.exe" tunnel --url http://127.0.0.1:5000 (este comando serve para acessar o site https://productive-reef-admit-andale.trycloudflare.com/ em qualquer dispositivo     e temos o seguinte cod anexado, portantopreciso de sua jauda para que realziaemos alteracoes os devidos arquivos  a fim de que funcione conforme no aite no nav [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+ADMINISTRAÇÃO
+[Visão geral](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+AdministradorAdministrador
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Acompanhe os cadastros e as decisões de acesso.
+Pessoas ativas13Inclui a conta administrativa
+Acessos autorizados69Todo o histórico
+Tentativas negadas275Todo o histórico
+Encomendas aguardando3[Gerenciar encomendas →](https://productive-reef-admit-andale.trycloudflare.com/packages)
+Solicitações pendentes0[Analisar solicitações →](https://productive-reef-admit-andale.trycloudflare.com/requests)
+[Ver histórico](https://productive-reef-admit-andale.trycloudflare.com/history)
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+ADMINISTRAÇÃO
+[Visão geral](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+AdministradorAdministrador
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Importe despesas, acompanhe limites e transforme dados em apoio à decisão.
+MêsVisualizar
+Gasto do mêsR$ 34.314,30Aumento de 39,8% vs. mês anterior
+Orçamento monitoradoR$ 9.500,00101,9% utilizado nas categorias orçadas
+Saldo do orçamentoR$ -180,20Limite ultrapassado
+Economia potencialR$ 15.360,00Sugestão automática · -10% em Prestação de serviço
+ANÁLISE AUTOMÁTICA
+Indicadores calculados a partir dos lançamentos e limites cadastrados.
+- Prestação de serviço é a maior categoria do mês e representa 37,3% das despesas.
+- Como sugestão automática, uma redução de 10% em Prestação de serviço representaria economia estimada de R$ 1.280,00 por mês e R$ 15.360,00 em 12 meses.
+- Em relação ao mês anterior houve aumento de 39,8% no total de despesas.
+Clique em uma ou mais categorias para comparar a evolução.
+Prestação de serviçoR$ 12.800,00
+EnergiaR$ 9.680,20 · limite R$ 3.000,00
+ÁguaR$ 5.635,50
+Salário síndicoR$ 2.500,00
+LimpezaR$ 1.800,00
+Manutenção piscinaR$ 1.050,00
+ManutençãoR$ 650,00
+Tarifas bancáriasR$ 198,60
+Comparação do total mensal.
+R$ 23.767,00
+Mai/26
+R$ 24.070,60
+Jun/26
+R$ 24.353,10
+Jul/26
+R$ 24.115,10
+Ago/26
+R$ 24.551,70
+Set/26
+R$ 34.314,30
+Out/26
+Exporte do Excel como CSV. Colunas: Data, Categoria, Descrição, Fornecedor e Valor. Duplicidades são ignoradas.
+Arquivo CSVImportar despesas
+DataCategoria
+Descrição
+FornecedorValor (R$)
+Registrar despesa
+Defina limites por categoria. O painel compara somente categorias que possuem orçamento cadastrado.
+CategoriaLimite para o mês (R$)Salvar orçamento
+Monte um plano com várias categorias. Os cenários são temporários e não alteram os lançamentos reais.
+CategoriaSelecionePrestação de serviçoEnergiaÁguaSalário síndicoLimpezaManutenção piscinaManutençãoTarifas bancáriasRedução desejada (%)Adicionar cenário
+Security Residence · Engenharia da Computação · Liberação simulada,[SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+ADMINISTRAÇÃO
+[Visão geral](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+AdministradorAdministrador
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Acompanhe as encomendas recebidas e entregues pela portaria.
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+ADMINISTRAÇÃO
+[Visão geral](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+AdministradorAdministrador
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Buscar pessoaBuscar
+[Cadastrar pessoa](https://productive-reef-admit-andale.trycloudflare.com/people/new)
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+ADMINISTRAÇÃO
+[Visão geral](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+AdministradorAdministrador
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Cadastre primeiro a quadra, bloco, torre ou setor. Depois vincule as casas, apartamentos ou demais unidades.
+Tipo *               Quadra               Bloco               Torre               Setor               Outro             Nome *
+DescriçãoCadastrar estrutura
+Quadra / bloco / torre *               Selecione                                                 Bloco — Bloco A                                                                                                  Quadra — Quadra 01                                             Tipo da unidade *               Casa               Apartamento               Sala               Unidade             
+Número ou nome *Cadastrar unidade
+Visualização das unidades agrupadas por quadra, bloco, torre ou setor.
+Bloco
+Casas de 1 a 40
+1 unidade(s)
+- Apartamento 37Bloco A
+  Excluir
+Quadra
+Casas de 1 a 20
+2 unidade(s)
+- Casa 1Quadra 01
+  Excluir
+- Casa 2Quadra 01
+  Excluir
+Unidades antigas / não reorganizadas
+Registros preservados para não perder vínculos existentes. Reorganize os moradores antes de excluir qualquer unidade antiga.
+- Unidade oiCadastro antigo
+  Excluir
+- Unidade Quadra 01Cadastro antigo
+  Excluir
+- Unidade Quadra 02Cadastro antigo
+  Excluir
+Nome da área *Adicionar
+- PiscinaAtiva
+  Desativar
+  Excluir
+- Quadra 02Ativa
+  Desativar
+  Excluir
+- Quadra 04Ativa
+  Desativar
+  Excluir
+- Quadra de esportesAtiva
+  Desativar
+  Excluir
+- Salão de JogosAtiva
+  Desativar
+  Excluir
+- testAtiva
+  Desativar
+  Excluir
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+ADMINISTRAÇÃO
+[Visão geral](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+AdministradorAdministrador
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Informe os horários da Bahia (UTC−3). Salvar novamente a mesma pessoa e área substitui o período anterior.
+Pessoa *SelecioneAdministradorEunice AlvesFELIPE ALVES SANTOSFabianoIsrael SantosMARLINDO SANTOSMarcolinoPORTEIRO 02Porteiro 01Rebeca AlvesSupervisorjoao testemarlindoÁrea *SelecionePiscinaQuadra 02Quadra 04Quadra de esportesSalão de JogostestInício *Término *
+Salvar permissão
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+ADMINISTRAÇÃO
+[Visão geral](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+AdministradorAdministrador
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Aprovada
+Prestador · TESTE01 · Solicitante: Rebeca Alves
+serviços na unidade
+13/10/2026 13:46
+Rejeitada
+Prestador · 09102334 · Solicitante: MARLINDO SANTOS
+Serviço de pintura
+09/10/2026 23:37
+Aprovada
+Visitante · 07021947 · Solicitante: MARLINDO SANTOS
+Visita da família
+09/10/2026 19:21
+Aprovada
+Visitante · 09102026 · Solicitante: MARLINDO SANTOS
+Apenas visita.
+09/10/2026 17:47
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+ADMINISTRAÇÃO
+[Visão geral](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+AdministradorAdministrador
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+ResultadoTodosAutorizadoNegadoÁreaTodasPiscinaQuadra 02Quadra 04Quadra de esportesSalão de JogostestFiltrar[Exportar CSV](https://productive-reef-admit-andale.trycloudflare.com/history.csv?outcome=&area_id=)
+50 registros por página. A exportação inclui até 10.000 registros filtrados, em ordem decrescente.
+Página 1[Próxima →](https://productive-reef-admit-andale.trycloudflare.com/history?page=2&outcome=&area_id=)
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+ADMINISTRAÇÃO
+[Visão geral](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+AdministradorAdministrador
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Nome
+Administrador
+E-mail
+admin123@adm.com
+Perfil
+Administrador
+Unidade
+Sem unidade
+Identificador
+ADMIN-834ba94f
+Para corrigir dados cadastrais, procure a administração.
+Senha atual *Nova senha *Alterar senha
+Security Residence · Engenharia da Computação · Liberação simulada, no painle do morador so tem essasm funcionalidades imagem 1 anexada , imagem 2 anexada se refere ao porteiro as funciomlnaidades disponiveis , imqagem 4 anexadsa se refree as funcikaldades do supervisro ([SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+SUPERVISÃO
+[Painel do supervisor](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+SupervisorSupervisor
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Confira suas permissões e acompanhe suas entradas.
+Pessoas ativas13Inclui a conta administrativa
+Acessos autorizados69Todo o histórico
+Tentativas negadas275Todo o histórico
+Encomendas aguardando3[Ver minhas encomendas →](https://productive-reef-admit-andale.trycloudflare.com/packages)
+Solicitações pendentes0[Analisar solicitações →](https://productive-reef-admit-andale.trycloudflare.com/requests)
+[Ver histórico](https://productive-reef-admit-andale.trycloudflare.com/history)
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+SUPERVISÃO
+[Painel do supervisor](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+SupervisorSupervisor
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Importe despesas, acompanhe limites e transforme dados em apoio à decisão.
+MêsVisualizar
+Gasto do mêsR$ 34.314,30Aumento de 39,8% vs. mês anterior
+Orçamento monitoradoR$ 9.500,00101,9% utilizado nas categorias orçadas
+Saldo do orçamentoR$ -180,20Limite ultrapassado
+Economia potencialR$ 15.360,00Sugestão automática · -10% em Prestação de serviço
+ANÁLISE AUTOMÁTICA
+Indicadores calculados a partir dos lançamentos e limites cadastrados.
+- Prestação de serviço é a maior categoria do mês e representa 37,3% das despesas.
+- Como sugestão automática, uma redução de 10% em Prestação de serviço representaria economia estimada de R$ 1.280,00 por mês e R$ 15.360,00 em 12 meses.
+- Em relação ao mês anterior houve aumento de 39,8% no total de despesas.
+Clique em uma ou mais categorias para comparar a evolução.
+Prestação de serviçoR$ 12.800,00
+EnergiaR$ 9.680,20 · limite R$ 3.000,00
+ÁguaR$ 5.635,50
+Salário síndicoR$ 2.500,00
+LimpezaR$ 1.800,00
+Manutenção piscinaR$ 1.050,00
+ManutençãoR$ 650,00
+Tarifas bancáriasR$ 198,60
+Comparação do total mensal.
+R$ 23.767,00
+Mai/26
+R$ 24.070,60
+Jun/26
+R$ 24.353,10
+Jul/26
+R$ 24.115,10
+Ago/26
+R$ 24.551,70
+Set/26
+R$ 34.314,30
+Out/26
+Exporte do Excel como CSV. Colunas: Data, Categoria, Descrição, Fornecedor e Valor. Duplicidades são ignoradas.
+Arquivo CSVImportar despesas
+DataCategoria
+Descrição
+FornecedorValor (R$)
+Registrar despesa
+Defina limites por categoria. O painel compara somente categorias que possuem orçamento cadastrado.
+CategoriaLimite para o mês (R$)Salvar orçamento
+Monte um plano com várias categorias. Os cenários são temporários e não alteram os lançamentos reais.
+CategoriaSelecionePrestação de serviçoEnergiaÁguaSalário síndicoLimpezaManutenção piscinaManutençãoTarifas bancáriasRedução desejada (%)Adicionar cenário
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+SUPERVISÃO
+[Painel do supervisor](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+SupervisorSupervisor
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Encomendas destinadas à sua unidade.
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+SUPERVISÃO
+[Painel do supervisor](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+SupervisorSupervisor
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+SUPERVISÃO
+[Painel do supervisor](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+SupervisorSupervisor
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Aprovada
+Prestador · TESTE01 · Solicitante: Rebeca Alves
+serviços na unidade
+13/10/2026 13:46
+Rejeitada
+Prestador · 09102334 · Solicitante: MARLINDO SANTOS
+Serviço de pintura
+09/10/2026 23:37
+Aprovada
+Visitante · 07021947 · Solicitante: MARLINDO SANTOS
+Visita da família
+09/10/2026 19:21
+Aprovada
+Visitante · 09102026 · Solicitante: MARLINDO SANTOS
+Apenas visita.
+09/10/2026 17:47
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+SUPERVISÃO
+[Painel do supervisor](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+SupervisorSupervisor
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+ResultadoTodosAutorizadoNegadoÁreaTodasPiscinaQuadra 02Quadra 04Quadra de esportesSalão de JogostestFiltrar[Exportar CSV](https://productive-reef-admit-andale.trycloudflare.com/history.csv?outcome=&area_id=)
+50 registros por página. A exportação inclui até 10.000 registros filtrados, em ordem decrescente.
+Página 1[Próxima →](https://productive-reef-admit-andale.trycloudflare.com/history?page=2&outcome=&area_id=)
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+SUPERVISÃO
+[Painel do supervisor](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+SupervisorSupervisor
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Cadastre primeiro a quadra, bloco, torre ou setor. Depois vincule as casas, apartamentos ou demais unidades.
+Tipo *               Quadra               Bloco               Torre               Setor               Outro             Nome *
+DescriçãoCadastrar estrutura
+Quadra / bloco / torre *               Selecione                                                 Bloco — Bloco A                                                                                                  Quadra — Quadra 01                                             Tipo da unidade *               Casa               Apartamento               Sala               Unidade             
+Número ou nome *Cadastrar unidade
+Visualização das unidades agrupadas por quadra, bloco, torre ou setor.
+Bloco
+Casas de 1 a 40
+1 unidade(s)
+- Apartamento 37Bloco A
+  Excluir
+Quadra
+Casas de 1 a 20
+2 unidade(s)
+- Casa 1Quadra 01
+  Excluir
+- Casa 2Quadra 01
+  Excluir
+Unidades antigas / não reorganizadas
+Registros preservados para não perder vínculos existentes. Reorganize os moradores antes de excluir qualquer unidade antiga.
+- Unidade oiCadastro antigo
+  Excluir
+- Unidade Quadra 01Cadastro antigo
+  Excluir
+- Unidade Quadra 02Cadastro antigo
+  Excluir
+Nome da área *Adicionar
+- PiscinaAtiva
+  Desativar
+  Excluir
+- Quadra 02Ativa
+  Desativar
+  Excluir
+- Quadra 04Ativa
+  Desativar
+  Excluir
+- Quadra de esportesAtiva
+  Desativar
+  Excluir
+- Salão de JogosAtiva
+  Desativar
+  Excluir
+- testAtiva
+  Desativar
+  Excluir
+Security Residence · Engenharia da Computação · Liberação simulada, [SRSecurity](https://productive-reef-admit-andale.trycloudflare.com/)
+[Residence](https://productive-reef-admit-andale.trycloudflare.com/)
+SUPERVISÃO
+[Painel do supervisor](https://productive-reef-admit-andale.trycloudflare.com/)[Custos e transparência](https://productive-reef-admit-andale.trycloudflare.com/finances)[Encomendas](https://productive-reef-admit-andale.trycloudflare.com/packages)[Pessoas](https://productive-reef-admit-andale.trycloudflare.com/people)[Estrutura e áreas](https://productive-reef-admit-andale.trycloudflare.com/settings)[Permissões](https://productive-reef-admit-andale.trycloudflare.com/permissions)[Solicitações](https://productive-reef-admit-andale.trycloudflare.com/requests)[Histórico](https://productive-reef-admit-andale.trycloudflare.com/history)[Meus dados](https://productive-reef-admit-andale.trycloudflare.com/account)
+SupervisorSupervisor
+Sair da conta
+CONTROLE DE ACESSO CONDOMINIAL
+Protótipo acadêmico • local
+Buscar pessoaBuscar
+[Cadastrar pessoa](https://productive-reef-admit-andale.trycloudflare.com/people/new)
+Security Residence · Engenharia da Computação · Liberação simulada,  imagem 3 anexada se refer as funciloadae3s disponvel do admnistrador /administracao, portanto comabse nsoisos precios que com abse nesse meu proejto no qual eats ate o presmeet momento seja feita as devidass alteracoes a a fim de que seja extamente igual a este amneaxadao tanto em parte das funciolaidades qto dos caesso de morador, supervsiro, adminstardor, porteiro, sbaendo que seja quem for n tera acesso a tudo , issos e feito com abse no seu grau de liberadde portato deve seguir como foi anexadao aqui ,por isos me ajude pfvr 

@@ -1,0 +1,841 @@
+codigo app.py  -> """"Security Residence: aplicação local, com rotas explícitas e SQL parametrizado."""
+import csv
+import hashlib
+import io
+import logging
+import os
+from pathlib import Path
+import re
+import secrets
+import sqlite3
+import time
+from datetime import datetime, timedelta, timezone
+from functools import wraps
+
+import click
+from flask import (Flask, abort, flash, g, jsonify, redirect, render_template,
+                   request, Response, session, url_for)
+from werkzeug.security import check_password_hash, generate_password_hash
+from werkzeug.exceptions import HTTPException
+from database import close_db, get_db, init_db
+from recognition import FaceError, encode_sample, extract_face, identify
+
+BAHIA = timezone(timedelta(hours=-3))
+
+
+def now_utc():
+    return datetime.now(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+
+
+def required_text(name, maximum=120):
+    value = request.form.get(name, '').strip()
+    if not value or len(value) > maximum:
+        raise ValueError(f'Preencha o campo {name} com até {maximum} caracteres.')
+    return value
+
+
+def local_to_utc(value):
+    try:
+        dt = datetime.strptime(value, '%Y-%m-%dT%H:%M').replace(tzinfo=BAHIA)
+        return dt.astimezone(timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
+    except ValueError as exc:
+        raise ValueError('Informe uma data e um horário válidos.') from exc
+
+
+def authorize(db, person_id, area_id, instant=None):
+    """Decisão separada da biometria; sempre consulta o estado atual do banco."""
+    instant = instant or now_utc()
+    area = db.execute('SELECT * FROM areas WHERE id=?', (area_id,)).fetchone()
+    if not area or not area['active']:
+        return False, 'Área desativada'
+    person = db.execute('SELECT * FROM people WHERE id=?', (person_id,)).fetchone()
+    if not person:
+        return False, 'Pessoa não identificada'
+    if not person['active']:
+        return False, 'Cadastro desativado'
+    permission = db.execute('SELECT * FROM permissions WHERE person_id=? AND area_id=?',
+                            (person_id, area_id)).fetchone()
+    if not permission:
+        return False, 'Sem permissão para esta área'
+    if not permission['starts_at'] <= instant < permission['ends_at']:
+        return False, 'Permissão fora do período de validade'
+    return True, 'Permissão válida'
+
+
+def login_required(admin=False):
+    def decorator(view):
+        @wraps(view)
+        def wrapped(*args, **kwargs):
+            if g.user is None:
+                if request.path.startswith('/api/'):
+                    abort(401)
+                return redirect(url_for('login'))
+            if admin and g.user['kind'] != 'administrador':
+                abort(403)
+            return view(*args, **kwargs)
+        return wrapped
+    return decorator
+
+
+def create_app(test_config=None):
+    app = Flask(__name__, instance_relative_config=True)
+    Path(app.instance_path).mkdir(parents=True, exist_ok=True)
+    if test_config is None:
+        key_path = Path(app.instance_path) / 'secret.key'
+        try:
+            with key_path.open('x', encoding='utf-8') as handle:
+                handle.write(secrets.token_hex(32))
+            os.chmod(key_path, 0o600)
+        except FileExistsError:
+            pass
+        secret = key_path.read_text(encoding='utf-8').strip()
+    else:
+        secret = 'test-only-secret'
+    app.config.from_mapping(
+        SECRET_KEY=secret, DATABASE=str(Path(app.instance_path) / 'residence.sqlite3'),
+        MAX_CONTENT_LENGTH=12 * 1024 * 1024, SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE='Strict', PERMANENT_SESSION_LIFETIME=timedelta(hours=2),
+        FACE_THRESHOLD=float(os.getenv('SR_FACE_THRESHOLD', '75')),
+        FACE_MARGIN=float(os.getenv('SR_FACE_MARGIN', '8')),
+    )
+    if test_config:
+        app.config.update(test_config)
+    if app.config['FACE_THRESHOLD'] <= 0 or app.config['FACE_MARGIN'] < 0:
+        raise ValueError('Os parâmetros faciais devem ser positivos.')
+    app.teardown_appcontext(close_db)
+    with app.app_context():
+        init_db()
+        # Migração compatível: preserva as unidades e os moradores já cadastrados.
+        db = get_db()
+        unit_cols = {row['name'] for row in db.execute('PRAGMA table_info(units)').fetchall()}
+        if 'section_id' not in unit_cols:
+            db.execute('ALTER TABLE units ADD COLUMN section_id INTEGER REFERENCES condominium_sections(id) ON DELETE RESTRICT')
+        if 'unit_type' not in unit_cols:
+            db.execute("ALTER TABLE units ADD COLUMN unit_type TEXT NOT NULL DEFAULT 'Unidade'")
+        if db.execute('SELECT COUNT(*) FROM units WHERE section_id IS NULL').fetchone()[0]:
+            db.execute("INSERT OR IGNORE INTO condominium_sections(section_type,name,description) VALUES ('Setor','Geral','Unidades existentes antes da organização por quadras/blocos')")
+            general = db.execute("SELECT id FROM condominium_sections WHERE name='Geral'").fetchone()['id']
+            db.execute('UPDATE units SET section_id=? WHERE section_id IS NULL', (general,))
+        db.commit()
+
+    @app.before_request
+    def load_user_and_protect_post():
+        g.user = None
+        if session.get('uid'):
+            person = get_db().execute('SELECT * FROM people WHERE id=?', (session['uid'],)).fetchone()
+            if person and person['active'] and person['auth_version'] == session.get('version'):
+                g.user = person
+            else:
+                session.clear()
+        session.setdefault('csrf', secrets.token_hex(32))
+        if request.method == 'POST':
+            token = request.headers.get('X-CSRF-Token') or request.form.get('csrf', '')
+            if not secrets.compare_digest(token, session['csrf']):
+                abort(400, description='A página expirou. Atualize e tente novamente.')
+
+    @app.after_request
+    def security_headers(response):
+        response.headers['Cache-Control'] = 'no-store'
+        response.headers['X-Content-Type-Options'] = 'nosniff'
+        response.headers['X-Frame-Options'] = 'DENY'
+        response.headers['Referrer-Policy'] = 'same-origin'
+        response.headers['Permissions-Policy'] = 'camera=(self), microphone=()'
+        response.headers['Content-Security-Policy'] = (
+            "default-src 'self'; script-src 'self'; style-src 'self'; "
+            "img-src 'self' data:; media-src 'self' blob:; connect-src 'self'; "
+            "frame-ancestors 'none'; base-uri 'self'; form-action 'self'")
+        return response
+
+    @app.template_filter('localtime')
+    def localtime(value):
+        if not value:
+            return '—'
+        return datetime.strptime(value, '%Y-%m-%dT%H:%M:%SZ').replace(tzinfo=timezone.utc).astimezone(BAHIA).strftime('%d/%m/%Y %H:%M')
+
+    @app.errorhandler(Exception)
+    def handle_error(error):
+        if isinstance(error, HTTPException):
+            code = error.code
+            message = {401:'Entre novamente para continuar.',403:'Seu perfil não tem permissão para esta ação.',
+                       404:'Página ou cadastro não encontrado.',413:'A captura excedeu o tamanho permitido.'}.get(code, error.description)
+        else:
+            code, message = 500, 'Não foi possível concluir a operação. Tente novamente; se persistir, consulte o responsável.'
+            app.logger.exception('Falha interna')
+        if request.path.startswith('/api/'):
+            return jsonify(error=message), code
+        return render_template('error.html', title='Não foi possível continuar', message=message), code
+
+    @app.route('/login', methods=['GET', 'POST'])
+    def login():
+        if request.method == 'POST':
+            email = request.form.get('email', '').strip().lower()[:180]
+            # Both address and account buckets resist bypass by changing only one key.
+            keys = [hashlib.sha256(('ip:'+str(request.remote_addr)).encode()).hexdigest(),
+                    hashlib.sha256(('account:'+email).encode()).hexdigest()]
+            db, instant = get_db(), time.time()
+            attempts = [db.execute('SELECT * FROM login_attempts WHERE key=?', (k,)).fetchone() for k in keys]
+            if any(a and a['failures'] >= 8 and instant-a['last_at'] < 300 for a in attempts):
+                flash('Muitas tentativas. Aguarde cinco minutos e tente novamente.', 'error')
+                return render_template('login.html', title='Acessar conta'), 429
+            user = db.execute('SELECT * FROM people WHERE email=? COLLATE NOCASE', (email,)).fetchone()
+            valid = user and user['password_hash'] and check_password_hash(user['password_hash'], request.form.get('password','')[:256])
+            if valid and user['active'] and user['kind'] in ('administrador','morador'):
+                for key in keys:
+                    db.execute('DELETE FROM login_attempts WHERE key=?', (key,))
+                db.commit()
+                session.clear()
+                session.update(uid=user['id'], version=user['auth_version'], csrf=secrets.token_hex(32))
+                session.permanent = True
+                return redirect(url_for('dashboard'))
+            for key, attempt in zip(keys, attempts):
+                count = attempt['failures']+1 if attempt and instant-attempt['last_at'] < 300 else 1
+                db.execute('INSERT OR REPLACE INTO login_attempts VALUES (?,?,?)', (key,count,instant))
+            db.execute('DELETE FROM login_attempts WHERE last_at<?', (instant-86400,))
+            db.commit()
+            flash('E-mail ou senha incorretos, ou conta desativada.', 'error')
+        return render_template('login.html', title='Acessar conta')
+
+    @app.post('/logout')
+    def logout():
+        session.clear()
+        return redirect(url_for('login'))
+
+    @app.get('/')
+    @login_required()
+    def dashboard():
+        db = get_db()
+        admin = g.user['kind'] == 'administrador'
+        where, params = ('', ()) if admin else (' WHERE person_id=?', (g.user['id'],))
+        counts = dict(db.execute('SELECT COUNT(*) total, COALESCE(SUM(allowed),0) allowed FROM access_events'+where, params).fetchone())
+        counts['people'] = db.execute('SELECT COUNT(*) FROM people WHERE active=1').fetchone()[0] if admin else None
+        counts['pending'] = db.execute("SELECT COUNT(*) FROM requests WHERE status='pendente'").fetchone()[0] if admin else None
+        if admin:
+            counts['packages'] = db.execute("SELECT COUNT(*) FROM packages WHERE status='aguardando'").fetchone()[0]
+            package_alerts = []
+        else:
+            counts['packages'] = db.execute("SELECT COUNT(*) FROM packages WHERE status='aguardando' AND (resident_id=? OR unit_id=?)", (g.user['id'], g.user['unit_id'])).fetchone()[0]
+            package_alerts = db.execute("SELECT pk.*,u.name unit,s.name section FROM packages pk JOIN units u ON u.id=pk.unit_id LEFT JOIN condominium_sections s ON s.id=u.section_id WHERE pk.status='aguardando' AND (pk.resident_id=? OR pk.unit_id=?) ORDER BY pk.id DESC LIMIT 4", (g.user['id'], g.user['unit_id'])).fetchall()
+        recent = db.execute('SELECT e.*,p.name person,a.name area FROM access_events e LEFT JOIN people p ON p.id=e.person_id JOIN areas a ON a.id=e.area_id'+('' if admin else ' WHERE e.person_id=?')+' ORDER BY e.id DESC LIMIT 8', params).fetchall()
+        return render_template('dashboard.html', title='Visão geral' if admin else 'Meu painel', counts=counts, events=recent, package_alerts=package_alerts)
+
+    @app.route('/account', methods=['GET','POST'])
+    @login_required()
+    def account():
+        if request.method == 'POST':
+            if not check_password_hash(g.user['password_hash'],request.form.get('current','')):
+                flash('A senha atual não confere.', 'error')
+            elif not 10 <= len(request.form.get('password','')) <= 128:
+                flash('A nova senha precisa ter entre 10 e 128 caracteres.', 'error')
+            else:
+                db = get_db()
+                db.execute('UPDATE people SET password_hash=?,auth_version=auth_version+1 WHERE id=?',
+                           (generate_password_hash(request.form['password']),g.user['id']))
+                db.commit()
+                session.clear()
+                flash('Senha alterada. Entre novamente.', 'success')
+                return redirect(url_for('login'))
+        unit = get_db().execute('SELECT u.*,s.name section,s.section_type FROM units u LEFT JOIN condominium_sections s ON s.id=u.section_id WHERE u.id=?',(g.user['unit_id'],)).fetchone()
+        return render_template('account.html', title='Meus dados', unit=unit)
+
+    @app.get('/people')
+    @login_required(admin=True)
+    def people():
+        q = request.args.get('q','').strip()[:100]
+        rows = get_db().execute('SELECT p.*,u.name unit,s.name unit_section,(SELECT COUNT(*) FROM face_samples f WHERE f.person_id=p.id) samples FROM people p LEFT JOIN units u ON u.id=p.unit_id LEFT JOIN condominium_sections s ON s.id=u.section_id WHERE p.name LIKE ? OR p.identifier LIKE ? ORDER BY p.name', ('%'+q+'%','%'+q+'%')).fetchall()
+        return render_template('people.html', title='Pessoas cadastradas', people=rows, q=q)
+
+    @app.route('/people/new', methods=['GET','POST'])
+    @app.route('/people/<int:person_id>/edit', methods=['GET','POST'])
+    @login_required(admin=True)
+    def edit_person(person_id=None):
+        db = get_db()
+        person = db.execute('SELECT * FROM people WHERE id=?',(person_id,)).fetchone() if person_id else None
+        if person_id and not person:
+            abort(404)
+        if request.method == 'POST':
+            try:
+                name, identifier = required_text('nome'), required_text('identificador',60).upper()
+                kind = request.form.get('perfil')
+                if kind not in ('morador','visitante','prestador'):
+                    raise ValueError('Selecione um perfil válido.')
+                if person and person['kind'] == 'administrador':
+                    kind = 'administrador'  # Administrative privileges cannot be granted through a form.
+                unit_id = request.form.get('unidade') or None
+                if unit_id and not db.execute('SELECT 1 FROM units WHERE id=?',(unit_id,)).fetchone():
+                    raise ValueError('Selecione uma unidade existente.')
+                if kind == 'morador' and not unit_id:
+                    raise ValueError('Associe o morador a uma unidade.')
+                email = request.form.get('email','').strip().lower() or None
+                if email and (len(email)>180 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email)):
+                    raise ValueError('Informe um e-mail válido.')
+                password = request.form.get('password','')
+                password_hash = person['password_hash'] if person else None
+                if password:
+                    if not 10 <= len(password) <= 128:
+                        raise ValueError('A senha precisa ter entre 10 e 128 caracteres.')
+                    password_hash = generate_password_hash(password)
+                if kind in ('morador','administrador') and (not email or not password_hash):
+                    raise ValueError('Informe e-mail e senha para acesso ao painel.')
+                if kind in ('visitante','prestador'):
+                    password_hash = None
+                if person_id:
+                    db.execute('UPDATE people SET name=?,identifier=?,kind=?,unit_id=?,email=?,password_hash=?,auth_version=auth_version+1 WHERE id=?',
+                               (name,identifier,kind,unit_id,email,password_hash,person_id))
+                else:
+                    cur = db.execute('INSERT INTO people(name,identifier,kind,unit_id,email,password_hash) VALUES (?,?,?,?,?,?)',
+                                     (name,identifier,kind,unit_id,email,password_hash))
+                    person_id = cur.lastrowid
+                db.commit()
+                flash('Cadastro salvo.', 'success')
+                return redirect(url_for('people'))
+            except (ValueError,sqlite3.IntegrityError) as exc:
+                db.rollback()
+                flash(str(exc) if isinstance(exc,ValueError) else 'Identificador ou e-mail já cadastrado.', 'error')
+        return render_template('person_form.html', title='Editar pessoa' if person else 'Cadastrar pessoa', person=person,
+                units=db.execute(
+                    "SELECT u.*, s.name AS section, s.section_type "
+                    "FROM units u "
+                    "LEFT JOIN condominium_sections s ON s.id = u.section_id "
+                    "ORDER BY COALESCE(s.name, ''), u.name"
+                ).fetchall())
+
+    @app.post('/people/<int:person_id>/toggle')
+    @login_required(admin=True)
+    def toggle_person(person_id):
+        db = get_db()
+        person = db.execute('SELECT * FROM people WHERE id=?',(person_id,)).fetchone()
+        if not person:
+            abort(404)
+        if person['kind'] == 'administrador':
+            flash('A conta administrativa não pode ser desativada por esta tela.', 'error')
+        else:
+            db.execute('UPDATE people SET active=1-active,auth_version=auth_version+1 WHERE id=?',(person_id,))
+            db.commit()
+            flash('Situação do cadastro atualizada.', 'success')
+        return redirect(url_for('people'))
+
+    @app.route('/settings', methods=['GET','POST'])
+    @login_required(admin=True)
+    def settings():
+        db = get_db()
+        if request.method == 'POST':
+            try:
+                target = request.form.get('target')
+                name = required_text('nome',80)
+                if target == 'section':
+                    section_type = request.form.get('section_type','Setor')
+                    if section_type not in ('Quadra','Bloco','Torre','Setor','Outro'):
+                        raise ValueError('Selecione um tipo de estrutura válido.')
+                    description = request.form.get('description','').strip()[:160]
+                    db.execute('INSERT INTO condominium_sections(section_type,name,description) VALUES (?,?,?)',(section_type,name,description))
+                elif target == 'unit':
+                    section_id = request.form.get('section_id',type=int)
+                    unit_type = request.form.get('unit_type','Unidade').strip()[:40] or 'Unidade'
+                    if not section_id or not db.execute('SELECT 1 FROM condominium_sections WHERE id=?',(section_id,)).fetchone():
+                        raise ValueError('Selecione uma quadra, bloco, torre ou setor.')
+                    db.execute('INSERT INTO units(name,section_id,unit_type) VALUES (?,?,?)',(name,section_id,unit_type))
+                elif target == 'area':
+                    db.execute('INSERT INTO areas(name) VALUES (?)',(name,))
+                else:
+                    abort(400)
+                db.commit()
+                flash('Cadastro realizado.', 'success')
+            except (ValueError,sqlite3.IntegrityError) as exc:
+                db.rollback()
+                flash(str(exc) if isinstance(exc,ValueError) else 'Este nome já está cadastrado.', 'error')
+        sections = db.execute('SELECT s.*,(SELECT COUNT(*) FROM units u WHERE u.section_id=s.id) unit_count FROM condominium_sections s ORDER BY s.name').fetchall()
+        units = db.execute(
+            "SELECT u.*, s.name AS section, s.section_type "
+            "FROM units u "
+            "LEFT JOIN condominium_sections s ON s.id = u.section_id "
+            "ORDER BY COALESCE(s.name, ''), u.name"
+        ).fetchall()
+        return render_template('settings.html', title='Estrutura e áreas', areas=db.execute('SELECT * FROM areas ORDER BY name').fetchall(), sections=sections, units=units)
+
+    @app.post('/areas/<int:area_id>/toggle')
+    @login_required(admin=True)
+    def toggle_area(area_id):
+        db = get_db()
+        db.execute('UPDATE areas SET active=1-active WHERE id=?',(area_id,))
+        db.commit()
+        return redirect(url_for('settings'))
+
+    @app.post('/api/units/<int:unit_id>/delete')
+    @login_required(admin=True)
+    def delete_unit(unit_id):
+        db = get_db()
+        try:
+            # Verifica se existem moradores cadastrados usando essa unidade
+            resident_check = db.execute('SELECT 1 FROM people WHERE unit_id = ?', (unit_id,)).fetchone()
+            if resident_check:
+                # CORREÇÃO: Em vez de tela em branco, gera o alerta e volta para a página
+                flash('Não é possível excluir. Existem moradores vinculados a esta unidade.', 'error')
+                return redirect(url_for('settings'))
+                
+            db.execute('DELETE FROM units WHERE id = ?', (unit_id,))
+            db.commit()
+            flash('Unidade excluída com sucesso.', 'success')
+        except Exception:
+            db.rollback()
+            app.logger.exception('Erro ao excluir unidade')
+            flash('Erro interno ao tentar excluir a unidade.', 'error')
+            
+        return redirect(url_for('settings'))
+
+    @app.route('/permissions', methods=['GET','POST'])
+    @login_required()
+    def permissions():
+        db, admin = get_db(), g.user['kind']=='administrador'
+        if request.method == 'POST':
+            if not admin:
+                abort(403)
+            try:
+                person_id, area_id = int(request.form.get('person_id','')), int(request.form.get('area_id',''))
+                if request.form.get('action') == 'delete':
+                    db.execute('DELETE FROM permissions WHERE person_id=? AND area_id=?',(person_id,area_id))
+                else:
+                    start,end = local_to_utc(request.form.get('inicio','')), local_to_utc(request.form.get('fim',''))
+                    if end <= start:
+                        raise ValueError('O término precisa ser posterior ao início.')
+                    db.execute('INSERT INTO permissions VALUES (?,?,?,?) ON CONFLICT(person_id,area_id) DO UPDATE SET starts_at=excluded.starts_at,ends_at=excluded.ends_at',(person_id,area_id,start,end))
+                db.commit()
+                flash('Permissões atualizadas.', 'success')
+            except (ValueError,sqlite3.IntegrityError):
+                db.rollback()
+                flash('Confira a pessoa, a área e o período de validade.', 'error')
+        rows = db.execute('SELECT p.*,u.name person,a.name area,a.active area_active FROM permissions p JOIN people u ON u.id=p.person_id JOIN areas a ON a.id=p.area_id'+('' if admin else ' WHERE p.person_id=?')+' ORDER BY u.name,a.name',() if admin else (g.user['id'],)).fetchall()
+        return render_template('permissions.html', title='Permissões de acesso', permissions=rows,
+            people=db.execute('SELECT id,name FROM people WHERE active=1 ORDER BY name').fetchall() if admin else [],
+            areas=db.execute('SELECT * FROM areas WHERE active=1 ORDER BY name').fetchall() if admin else [])
+
+    @app.route('/requests', methods=['GET','POST'])
+    @login_required()
+    def requests_page():
+        db,admin = get_db(),g.user['kind']=='administrador'
+        if request.method == 'POST':
+            if admin:
+                abort(403)
+            try:
+                name, identifier = required_text('nome'), required_text('identificador', 60).upper()
+                kind = request.form.get('perfil')
+                if kind not in ('visitante', 'prestador'):
+                    raise ValueError('Selecione visitante ou prestador.')
+                note = required_text('motivo', 500)
+                
+                # CAPTURA AS DATAS DOS NOVOS CALENDÁRIOS DA TELA
+                starts_at = local_to_utc(request.form.get('inicio', ''))
+                ends_at = local_to_utc(request.form.get('fim', ''))
+                
+                if ends_at <= starts_at:
+                    raise ValueError('O horário de término precisa ser posterior ao início.')
+                
+                if db.execute("SELECT 1 FROM requests WHERE resident_id=? AND identifier=? AND status='pendente'",(g.user['id'],identifier)).fetchone():
+                    raise ValueError('Já existe uma solicitação pendente para este identificador.')
+                
+                # SALVA NO BANCO COM OS CAMPOS DE DATA SEPARADOS
+                db.execute('INSERT INTO requests(resident_id,name,identifier,kind,note,starts_at,ends_at) VALUES (?,?,?,?,?,?,?)',
+                           (g.user['id'], name, identifier, kind, note, starts_at, ends_at))
+                db.commit()
+                flash('Solicitação enviada para análise administrativa.', 'success')
+            except ValueError as exc:
+                flash(str(exc), 'error')
+
+        rows = db.execute('SELECT r.*,p.name resident FROM requests r JOIN people p ON p.id=r.resident_id'+('' if admin else ' WHERE resident_id=?')+' ORDER BY r.id DESC',() if admin else (g.user['id'],)).fetchall()
+        return render_template('requests.html',title='Solicitações', requests=rows)
+
+    @app.post('/requests/<int:request_id>/review')
+    @login_required(admin=True)
+    def review_request(request_id):
+        db = get_db()
+        try:
+            db.execute('BEGIN IMMEDIATE')
+            row = db.execute('SELECT r.*,p.unit_id FROM requests r JOIN people p ON p.id=r.resident_id WHERE r.id=?',(request_id,)).fetchone()
+            if not row or row['status'] != 'pendente':
+                raise ValueError('Solicitação inexistente ou já analisada.')
+            action = request.form.get('action')
+            if action not in ('approve','reject'):
+                abort(400)
+            person_id = None
+            if action == 'approve':
+                if db.execute('SELECT 1 FROM people WHERE identifier=? COLLATE NOCASE',(row['identifier'],)).fetchone():
+                    raise ValueError('Este identificador já existe. Confira o cadastro existente e rejeite a solicitação duplicada.')
+                person_id = db.execute('INSERT INTO people(name,identifier,kind,unit_id) VALUES (?,?,?,?)',
+                                      (row['name'],row['identifier'],row['kind'],row['unit_id'])).lastrowid
+            db.execute('UPDATE requests SET status=?,person_id=?,reviewed_by=?,reviewed_at=? WHERE id=?',
+                       ('aprovada' if action=='approve' else 'rejeitada',person_id,g.user['id'],now_utc(),request_id))
+            db.commit()
+            flash('Solicitação analisada. Para novos cadastros, configure a permissão e cadastre o rosto.', 'success')
+        except (ValueError,sqlite3.IntegrityError) as exc:
+            db.rollback()
+            flash(str(exc) if isinstance(exc,ValueError) else 'Cadastro duplicado. Confira os dados.', 'error')
+        return redirect(url_for('requests_page'))
+
+    @app.get('/camera')
+    @login_required(admin=True)
+    def camera():
+        person_id = request.args.get('person_id',type=int)
+        person = get_db().execute('SELECT * FROM people WHERE id=?',(person_id,)).fetchone() if person_id else None
+        if person_id and not person:
+            abort(404)
+        return render_template('camera.html', title='Cadastro facial' if person else 'Portaria • verificação de acesso',person=person,
+                               areas=get_db().execute('SELECT * FROM areas WHERE active=1 ORDER BY name').fetchall())
+
+    @app.post('/api/faces/<int:person_id>')
+    @login_required(admin=True)
+    def enroll_face(person_id):
+        db = get_db()
+        if not db.execute('SELECT 1 FROM people WHERE id=? AND active=1',(person_id,)).fetchone():
+            abort(404)
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data,dict):
+            abort(400)
+        frames = data.get('frames')
+        if data.get('acknowledged') is not True:
+            return jsonify(error='Confirme que informou a finalidade da coleta à pessoa.'),400
+        if not isinstance(frames,list) or not 5 <= len(frames) <= 15:
+            return jsonify(error='Capture entre 5 e 15 imagens.'),400
+        try:
+            faces = [extract_face(frame) for frame in frames]
+            if len({hashlib.sha256(face.tobytes()).digest() for face in faces}) < 5:
+                raise FaceError('Faça cinco capturas diferentes, variando levemente a posição.')
+            blobs = [encode_sample(face) for face in faces]
+            # Replacement is atomic: invalid captures never erase a previous enrollment.
+            with db:
+                db.execute('DELETE FROM face_samples WHERE person_id=?',(person_id,))
+                db.executemany('INSERT INTO face_samples(person_id,image,collected_at,recorded_by,notice_acknowledged) VALUES (?,?,?,?,1)',
+                               [(person_id,blob,now_utc(),g.user['id']) for blob in blobs])
+            return jsonify(message=f'Cadastro facial salvo com {len(blobs)} amostras.')
+        except FaceError as exc:
+            return jsonify(error=str(exc)),400
+
+    @app.post('/people/<int:person_id>/faces/delete')
+    @login_required(admin=True)
+    def delete_faces(person_id):
+        db = get_db()
+        db.execute('DELETE FROM face_samples WHERE person_id=?',(person_id,))
+        db.commit()
+        flash('Amostras faciais removidas. A pessoa não será identificada até um novo cadastro.', 'success')
+        return redirect(url_for('people'))
+
+    @app.post('/api/access')
+    @login_required(admin=True)
+    def check_access():
+        data = request.get_json(silent=True) or {}
+        if not isinstance(data,dict):
+            abort(400)
+        try:
+            area_id = int(data.get('area_id'))
+        except (TypeError,ValueError):
+            return jsonify(error='Selecione uma área.'),400
+        db = get_db()
+        if not db.execute('SELECT 1 FROM areas WHERE id=?',(area_id,)).fetchone():
+            return jsonify(error='Área não encontrada.'),400
+        person_id,distance,allowed = None,None,False
+        try:
+            face = extract_face(data.get('frame'))
+            samples = db.execute('SELECT person_id,image FROM face_samples ORDER BY person_id').fetchall()
+            person_id,distance,reason = identify(face,samples,app.config['FACE_THRESHOLD'],app.config['FACE_MARGIN'])
+            if person_id is not None:
+                allowed,reason = authorize(db,person_id,area_id)
+        except FaceError as exc:
+            reason = str(exc)
+        except Exception:
+            app.logger.exception('Falha de processamento facial')
+            reason = 'Falha no processamento; acesso bloqueado'
+        db.execute('INSERT INTO access_events(person_id,area_id,operator_id,allowed,reason,distance) VALUES (?,?,?,?,?,?)',
+                   (person_id,area_id,g.user['id'],int(allowed),reason,distance))
+        db.commit()  # A positive answer is returned only after the event was persisted.
+        person = db.execute('SELECT name FROM people WHERE id=?',(person_id,)).fetchone()
+        return jsonify(allowed=bool(allowed),reason=reason,person=person['name'] if person else None,
+                       message='Acesso autorizado — simulação' if allowed else 'Acesso negado')
+
+    def history_rows(limit):
+        conditions,params = [],[]
+        if g.user['kind'] != 'administrador':
+            conditions.append('e.person_id=?')
+            params.append(g.user['id'])
+        outcome = request.args.get('outcome','')
+        if outcome in ('0','1'):
+            conditions.append('e.allowed=?')
+            params.append(int(outcome))
+        area_id = request.args.get('area_id',type=int)
+        if area_id:
+            conditions.append('e.area_id=?')
+            params.append(area_id)
+        sql = 'SELECT e.*,p.name person,a.name area FROM access_events e LEFT JOIN people p ON p.id=e.person_id JOIN areas a ON a.id=e.area_id'
+        if conditions:
+            sql += ' WHERE '+' AND '.join(conditions)
+        page = max(1,request.args.get('page',1,type=int) or 1)
+        sql += ' ORDER BY e.id DESC LIMIT ? OFFSET ?'
+        params += [limit, (page-1)*50 if limit==51 else 0]
+        return get_db().execute(sql,params).fetchall(),page
+
+    @app.route('/packages', methods=['GET','POST'])
+    @login_required()
+    def packages_page():
+        db = get_db()
+        admin = g.user['kind'] == 'administrador'
+        if request.method == 'POST':
+            if not admin:
+                abort(403)
+            try:
+                unit_id = int(request.form.get('unit_id',''))
+                if not db.execute('SELECT 1 FROM units WHERE id=?',(unit_id,)).fetchone():
+                    raise ValueError('Selecione uma unidade válida.')
+                carrier = request.form.get('carrier','').strip()[:100]
+                package_type = request.form.get('package_type','Encomenda').strip()[:60] or 'Encomenda'
+                note = request.form.get('note','').strip()[:300]
+                db.execute(
+                    'INSERT INTO packages(unit_id,resident_id,carrier,package_type,note,received_by) VALUES (?,?,?,?,?,?)',
+                    (unit_id,None,carrier,package_type,note,g.user['id'])
+                )
+                db.commit()
+                flash('Encomenda registrada. Os moradores da unidade já podem visualizar o aviso.', 'success')
+                return redirect(url_for('packages_page'))
+            except (ValueError,TypeError):
+                db.rollback()
+                flash('Confira a unidade e os dados da encomenda.', 'error')
+
+        if admin:
+            rows = db.execute(
+                'SELECT pk.*,u.name unit,u.unit_type,s.name section,s.section_type,p.name resident '
+                'FROM packages pk JOIN units u ON u.id=pk.unit_id '
+                'LEFT JOIN condominium_sections s ON s.id=u.section_id '
+                'LEFT JOIN people p ON p.id=pk.resident_id ORDER BY pk.id DESC LIMIT 100'
+            ).fetchall()
+            units = db.execute(
+                "SELECT u.*,s.name AS section,s.section_type,"
+                "(SELECT GROUP_CONCAT(p.name, ', ') FROM people p WHERE p.unit_id=u.id AND p.kind='morador' AND p.active=1) AS resident_names "
+                "FROM units u LEFT JOIN condominium_sections s ON s.id=u.section_id "
+                "ORDER BY COALESCE(s.name, ''),u.name"
+            ).fetchall()
+            residents_by_unit = {}
+            for resident in db.execute(
+                "SELECT id,name,unit_id FROM people WHERE kind='morador' AND active=1 AND unit_id IS NOT NULL ORDER BY name"
+            ).fetchall():
+                residents_by_unit.setdefault(resident['unit_id'], []).append(resident)
+        else:
+            rows = db.execute(
+                'SELECT pk.*,u.name unit,u.unit_type,s.name section,s.section_type,p.name resident '
+                'FROM packages pk JOIN units u ON u.id=pk.unit_id '
+                'LEFT JOIN condominium_sections s ON s.id=u.section_id '
+                'LEFT JOIN people p ON p.id=pk.resident_id '
+                'WHERE pk.unit_id=? OR pk.resident_id=? ORDER BY pk.id DESC LIMIT 100',
+                (g.user['unit_id'],g.user['id'])
+            ).fetchall()
+            units,residents_by_unit=[],{}
+
+        return render_template('packages.html', title='Encomendas', packages=rows, units=units,
+                               residents_by_unit=residents_by_unit, admin=admin)
+
+    @app.post('/packages/<int:package_id>/deliver')
+    @login_required(admin=True)
+    def deliver_package(package_id):
+        db = get_db()
+        row = db.execute("SELECT * FROM packages WHERE id=? AND status='aguardando'",(package_id,)).fetchone()
+        if not row:
+            abort(404)
+        resident_id = request.form.get('delivered_to_id',type=int)
+        resident = None
+        if resident_id:
+            resident = db.execute(
+                "SELECT id,name FROM people WHERE id=? AND unit_id=? AND kind='morador' AND active=1",
+                (resident_id,row['unit_id'])
+            ).fetchone()
+        if not resident:
+            flash('Selecione um morador ativo da unidade para registrar a retirada.', 'error')
+        else:
+            db.execute(
+                "UPDATE packages SET status='entregue',delivered_at=?,delivered_to=?,delivered_by=? WHERE id=?",
+                (now_utc(),resident['name'],g.user['id'],package_id)
+            )
+            db.commit()
+            flash('Retirada registrada com sucesso.', 'success')
+        return redirect(url_for('packages_page'))
+
+    @app.get('/history')
+    @login_required()
+    def history():
+        rows,page = history_rows(51)
+        return render_template('history.html',title='Histórico de acessos',events=rows[:50],more=len(rows)>50,page=page,
+                               areas=get_db().execute('SELECT * FROM areas ORDER BY name').fetchall())
+
+    @app.get('/history.csv')
+    @login_required()
+    def export_history():
+        rows,_ = history_rows(10000)
+        output = io.StringIO()
+        writer = csv.writer(output,delimiter=';')
+        writer.writerow(['Evento','Data UTC','Pessoa','Área','Autorizado','Motivo','Distância LBPH'])
+        def safe(value):
+            value = '' if value is None else str(value)
+            return "'"+value if value.startswith(('=','+','-','@','\t','\r')) else value
+        for row in rows:
+            writer.writerow([safe(row[k]) for k in ('id','created_at','person','area','allowed','reason','distance')])
+        return Response('\ufeff'+output.getvalue(),mimetype='text/csv',headers={'Content-Disposition':'attachment; filename=historico.csv'})
+
+    def parse_money(value):
+        text = str(value or '').strip().replace('R$', '').replace(' ', '')
+        if not text:
+            raise ValueError('Informe um valor.')
+        if ',' in text:
+            text = text.replace('.', '').replace(',', '.')
+        try:
+            amount = round(float(text) * 100)
+        except ValueError as exc:
+            raise ValueError(f'Valor inválido: {value}') from exc
+        if amount < 0:
+            raise ValueError('O valor não pode ser negativo.')
+        return amount
+
+    def finance_summary(db, month):
+        rows = db.execute("SELECT category, SUM(amount_cents) total FROM expenses WHERE substr(expense_date,1,7)=? GROUP BY category ORDER BY total DESC", (month,)).fetchall()
+        total = sum(r['total'] for r in rows)
+        budgets = db.execute('SELECT category,amount_cents FROM budgets WHERE month=?', (month,)).fetchall()
+        budget_map = {r['category']: r['amount_cents'] for r in budgets}
+        budget_total = sum(budget_map.values())
+        maximum = max([r['total'] for r in rows] + [1])
+        categories = [{'name':r['category'],'total':r['total'],'budget':budget_map.get(r['category'],0),'pct':round(r['total']*100/maximum)} for r in rows]
+        return total, budget_total, categories
+
+    @app.route('/finances', methods=['GET', 'POST'])
+    @login_required()
+    def finances():
+        db = get_db(); admin = g.user['kind'] == 'administrador'
+        month = request.values.get('month', datetime.now(BAHIA).strftime('%Y-%m'))[:7]
+        if not re.fullmatch(r'\d{4}-\d{2}', month): month = datetime.now(BAHIA).strftime('%Y-%m')
+        simulation = None
+        if request.method == 'POST':
+            if not admin: abort(403)
+            action = request.form.get('action')
+            try:
+                if action == 'expense':
+                    date = required_text('date',10); datetime.strptime(date,'%Y-%m-%d')
+                    category=required_text('category',60); description=required_text('description',160)
+                    supplier=request.form.get('supplier','').strip()[:120]; cents=parse_money(request.form.get('amount'))
+                    db.execute('INSERT INTO expenses(expense_date,category,description,supplier,amount_cents,created_by) VALUES (?,?,?,?,?,?)',(date,category,description,supplier,cents,g.user['id']))
+                    db.commit(); flash('Despesa registrada.','success'); return redirect(url_for('finances',month=date[:7]))
+                if action == 'budget':
+                    category=required_text('category',60); cents=parse_money(request.form.get('amount'))
+                    db.execute('INSERT INTO budgets(month,category,amount_cents) VALUES (?,?,?) ON CONFLICT(month,category) DO UPDATE SET amount_cents=excluded.amount_cents',(month,category,cents))
+                    db.commit(); flash('Orçamento atualizado.','success'); return redirect(url_for('finances',month=month))
+                if action == 'import':
+                    upload=request.files.get('file')
+                    if not upload or not upload.filename.lower().endswith('.csv'): raise ValueError('Selecione um arquivo CSV.')
+                    raw=upload.read(2*1024*1024+1)
+                    if len(raw)>2*1024*1024: raise ValueError('O CSV deve ter no máximo 2 MB.')
+                    text=raw.decode('utf-8-sig'); sample=text[:4096]
+                    try: dialect=csv.Sniffer().sniff(sample,delimiters=';,')
+                    except csv.Error:
+                        dialect=csv.excel; dialect.delimiter=';'
+                    reader=csv.DictReader(io.StringIO(text),dialect=dialect)
+                    normalized={str(h).strip().lower():h for h in (reader.fieldnames or [])}
+                    cols={'data':normalized.get('data'),'categoria':normalized.get('categoria'),'descricao':normalized.get('descrição') or normalized.get('descricao'),'fornecedor':normalized.get('fornecedor'),'valor':normalized.get('valor')}
+                    if not all(cols[k] for k in ('data','categoria','descricao','valor')): raise ValueError('O CSV precisa das colunas: Data, Categoria, Descrição, Fornecedor (opcional) e Valor.')
+                    inserted=skipped=0
+                    for line_no,row in enumerate(reader,start=2):
+                        date=str(row.get(cols['data'],'')).strip()
+                        try:
+                            if '/' in date: date=datetime.strptime(date,'%d/%m/%Y').strftime('%Y-%m-%d')
+                            else: datetime.strptime(date,'%Y-%m-%d')
+                        except ValueError as exc: raise ValueError(f'Data inválida na linha {line_no}.') from exc
+                        category=str(row.get(cols['categoria'],'')).strip()[:60]; description=str(row.get(cols['descricao'],'')).strip()[:160]
+                        supplier=str(row.get(cols['fornecedor'],'')).strip()[:120] if cols['fornecedor'] else ''; cents=parse_money(row.get(cols['valor']))
+                        if not category or not description: raise ValueError(f'Categoria/descrição ausente na linha {line_no}.')
+                        key=hashlib.sha256(f'{date}|{category.lower()}|{description.lower()}|{supplier.lower()}|{cents}'.encode()).hexdigest()
+                        try:
+                            db.execute('INSERT INTO expenses(expense_date,category,description,supplier,amount_cents,source,import_key,created_by) VALUES (?,?,?,?,?,?,?,?)',(date,category,description,supplier,cents,'csv',key,g.user['id'])); inserted+=1
+                        except sqlite3.IntegrityError: skipped+=1
+                    db.commit(); flash(f'Importação concluída: {inserted} incluída(s), {skipped} duplicada(s) ignorada(s).','success'); return redirect(url_for('finances',month=month))
+                if action == 'simulate':
+                    category=required_text('category',60); percent=float(request.form.get('percent','0').replace(',','.'))
+                    if not 0 < percent <= 100: raise ValueError('Informe uma redução entre 0 e 100%.')
+                    current=db.execute('SELECT COALESCE(SUM(amount_cents),0) FROM expenses WHERE substr(expense_date,1,7)=? AND category=?',(month,category)).fetchone()[0]
+                    saving=round(current*percent/100); simulation={'category':category,'percent':percent,'monthly':saving,'annual':saving*12}
+            except (ValueError,UnicodeDecodeError) as exc:
+                db.rollback(); flash(str(exc),'error')
+        total,budget_total,categories=finance_summary(db,month)
+        previous_month=(datetime.strptime(month+'-01','%Y-%m-%d')-timedelta(days=1)).strftime('%Y-%m')
+        previous_total=db.execute('SELECT COALESCE(SUM(amount_cents),0) FROM expenses WHERE substr(expense_date,1,7)=?',(previous_month,)).fetchone()[0]
+
+        # Indicadores de apoio à decisão. O orçamento total considera apenas
+        # categorias para as quais o administrador definiu limite no mês.
+        budgeted_names={c['name'] for c in categories if c['budget']}
+        budgeted_spend=sum(c['total'] for c in categories if c['name'] in budgeted_names)
+        budget_usage=round(budgeted_spend*100/budget_total,1) if budget_total else None
+        budget_balance=budget_total-budgeted_spend if budget_total else None
+        variation=round((total-previous_total)*100/previous_total,1) if previous_total else None
+        leader=categories[0] if categories else None
+        leader_share=round(leader['total']*100/total,1) if leader and total else 0
+        potential_rate=10
+        potential_monthly=round(leader['total']*potential_rate/100) if leader else 0
+        potential_annual=potential_monthly*12
+
+        # Série dos seis meses terminando no mês selecionado, sem bibliotecas externas.
+        cursor=datetime.strptime(month+'-01','%Y-%m-%d')
+        months=[]
+        month_names=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez']
+        for offset in range(5,-1,-1):
+            y=cursor.year; m=cursor.month-offset
+            while m<=0: y-=1; m+=12
+            key=f'{y:04d}-{m:02d}'
+            value=db.execute('SELECT COALESCE(SUM(amount_cents),0) FROM expenses WHERE substr(expense_date,1,7)=?',(key,)).fetchone()[0]
+            months.append({'key':key,'label':f'{month_names[m-1]}/{str(y)[2:]}','total':value})
+        trend_max=max([item['total'] for item in months]+[1])
+        for item in months: item['pct']=round(item['total']*100/trend_max)
+
+        insights=[]
+        if leader:
+            insights.append(f"{leader['name']} é a maior categoria do mês e representa {str(leader_share).replace('.',',')}% das despesas.")
+            if leader['budget']:
+                leader_usage=round(leader['total']*100/leader['budget'],1)
+                if leader_usage>100:
+                    insights.append(f"{leader['name']} ultrapassou o limite definido em {str(round(leader_usage-100,1)).replace('.',',')}%.")
+                else:
+                    insights.append(f"{leader['name']} utilizou {str(leader_usage).replace('.',',')}% do orçamento definido para a categoria.")
+            insights.append(f"Uma redução de {potential_rate}% em {leader['name']} representaria economia estimada de R$ {potential_monthly/100:,.2f} por mês e R$ {potential_annual/100:,.2f} em 12 meses.")
+        if variation is not None:
+            direction='aumento' if variation>0 else 'redução'
+            insights.append(f"Em relação ao mês anterior houve {direction} de {str(abs(variation)).replace('.',',')}% no total de despesas.")
+
+        expenses=db.execute('SELECT * FROM expenses WHERE substr(expense_date,1,7)=? ORDER BY expense_date DESC,id DESC LIMIT 100',(month,)).fetchall() if admin else []
+        return render_template('finances.html',title='Custos e transparência',admin=admin,month=month,total=total,budget_total=budget_total,previous_total=previous_total,categories=categories,expenses=expenses,simulation=simulation,budgeted_spend=budgeted_spend,budget_usage=budget_usage,budget_balance=budget_balance,variation=variation,leader=leader,leader_share=leader_share,potential_rate=potential_rate,potential_monthly=potential_monthly,potential_annual=potential_annual,trend=months,insights=insights)
+
+    @app.cli.command('create-admin')
+    @click.option('--email',prompt='E-mail do administrador')
+    @click.option('--name',prompt='Nome',default='Administrador')
+    @click.password_option(confirmation_prompt=True)
+    def create_admin(email,name,password):
+        if len(password)<10 or len(password)>128 or not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email):
+            raise click.ClickException('Informe e-mail válido e senha de 10 a 128 caracteres.')
+        db = get_db()
+        if db.execute("SELECT 1 FROM people WHERE kind='administrador'").fetchone():
+            raise click.ClickException('Já existe administrador. Use reset-password se necessário.')
+        db.execute("INSERT INTO people(name,identifier,kind,email,password_hash) VALUES (?,?,'administrador',?,?)",
+                   (name,'ADMIN-'+secrets.token_hex(4),email.strip().lower(),generate_password_hash(password)))
+        db.commit()
+        click.echo('Administrador criado. Nenhuma senha padrão foi definida.')
+
+    @app.cli.command('reset-password')
+    @click.option('--email',prompt='E-mail')
+    @click.password_option(confirmation_prompt=True)
+    def reset_password(email,password):
+        if not 10 <= len(password) <= 128:
+            raise click.ClickException('Use entre 10 e 128 caracteres.')
+        db = get_db()
+        row = db.execute("SELECT id FROM people WHERE email=? AND kind IN ('administrador','morador')",(email.strip().lower(),)).fetchone()
+        if not row:
+            raise click.ClickException('Conta não encontrada.')
+        db.execute('UPDATE people SET password_hash=?,auth_version=auth_version+1 WHERE id=?',(generate_password_hash(password),row['id']))
+        db.commit()
+        click.echo('Senha redefinida; sessões anteriores invalidadas.')
+
+    return app
+
+
+if __name__ == '__main__':
+    from waitress import serve
+    logging.basicConfig(level=logging.INFO)
+    print('Security Residence: http://127.0.0.1:5000 — Ctrl+C para encerrar')
+    serve(create_app(),host='127.0.0.1',port=5000,threads=4)
+"

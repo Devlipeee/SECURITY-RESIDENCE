@@ -1,0 +1,50 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="columns">
+  {% if admin %}
+    <section class="card form-card">
+      <h2>Registrar encomenda recebida</h2>
+      <p class="muted">O aviso ficará visível somente para o administrador e os moradores da unidade selecionada.</p>
+      <form method="post">
+        {{ csrf() }}
+        <div class="form-row">
+          <label>Unidade<select name="unit_id" required><option value="">Selecione</option>{% for unit in units %}<option value="{{ unit.id }}">{{ unit.name }}</option>{% endfor %}</select></label>
+          <label>Transportadora / responsável<input name="carrier" maxlength="100"></label>
+        </div>
+        <div class="form-row">
+          <label>Tipo<input name="package_type" maxlength="60" value="Encomenda"></label>
+          <label>Observação<input name="note" maxlength="300"></label>
+        </div>
+        <button {% if not units %}disabled{% endif %}>Registrar encomenda</button>
+      </form>
+    </section>
+  {% endif %}
+  <section class="card">
+    <div class="section-heading"><div><h2>{% if admin %}Encomendas do condomínio{% else %}Minhas encomendas{% endif %}</h2><p class="muted">A situação e a unidade aparecem no histórico.</p></div></div>
+    <div class="table-wrap"><table><thead><tr><th>Recebida</th><th>Unidade</th><th>Tipo</th><th>Responsável</th><th>Observação</th><th>Situação</th>{% if admin %}<th>Retirada</th>{% endif %}</tr></thead><tbody>
+      {% for package in packages %}
+        <tr>
+          <td>{{ package.created_at|localtime if package.created_at else '—' }}</td>
+          <td>{{ package.unit }}</td>
+          <td>{{ package.package_type }}{% if package.carrier %}<small>{{ package.carrier }}</small>{% endif %}</td>
+          <td>{{ package.resident or package.delivered_to or '—' }}</td>
+          <td>{{ package.note or '—' }}</td>
+          <td><span class="badge {{ 'success' if package.status=='entregue' else '' }}">{{ 'Entregue' if package.status=='entregue' else 'Aguardando retirada' }}</span>{% if package.delivered_at %}<small>{{ package.delivered_at|localtime }}</small>{% endif %}</td>
+          {% if admin %}<td>
+            {% if package.status=='aguardando' %}
+              {% set residents=residents_by_unit.get(package.unit_id,[]) %}
+              {% if residents %}
+                <form method="post" action="{{ url_for('deliver_package',package_id=package.id) }}" class="inline" data-confirm="Registrar a retirada desta encomenda?">
+                  {{ csrf() }}<label class="sr-only" for="resident-{{ package.id }}">Morador que retirou</label><select id="resident-{{ package.id }}" name="resident_id" required><option value="">Selecione o morador</option>{% for resident in residents %}<option value="{{ resident.id }}">{{ resident.name }}</option>{% endfor %}</select><button>Registrar retirada</button>
+                </form>
+              {% else %}<small>Não há morador ativo aprovado nesta unidade.</small>{% endif %}
+            {% else %}<small>Retirada registrada{% if package.delivered_by %} pelo administrador{% endif %}</small>{% endif %}
+          </td>{% endif %}
+        </tr>
+      {% else %}
+        <tr><td colspan="{{ 7 if admin else 6 }}" class="empty">{% if admin %}Nenhuma encomenda registrada.{% else %}Nenhuma encomenda foi registrada para sua unidade.{% endif %}</td></tr>
+      {% endfor %}
+    </tbody></table></div>
+  </section>
+</div>
+{% endblock %}

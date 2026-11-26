@@ -1,0 +1,41 @@
+{
+  "result": "PASS",
+  "engine": "YuNet + SFace reais, sem mocks",
+  "enrollment_images": 1,
+  "allowed": {
+    "allowed": true,
+    "message": "Acesso autorizado",
+    "person": "Participante de ensaio",
+    "reason": "Liberação vigente do responsável"
+  },
+  "denied_area": {
+    "allowed": false,
+    "message": "Acesso negado",
+    "person": "Participante de ensaio",
+    "reason": "Área não permitida para este perfil"
+  },
+  "other_photo": {
+    "allowed": false,
+    "message": "Acesso negado",
+    "person": null,
+    "reason": "Rosto não reconhecido"
+  },
+  "events": [
+    {
+      "allowed": 1,
+      "similarity": 0.9983522295951843,
+      "reason": "Liberação vigente do responsável"
+    },
+    {
+      "allowed": 0,
+      "similarity": 0.9983522295951843,
+      "reason": "Área não permitida para este perfil"
+    },
+    {
+      "allowed": 0,
+      "similarity": 0.1572597622871399,
+      "reason": "Rosto não reconhecido"
+    }
+  ],
+  "limitation": "Imagens estáticas scikit-image astronaut e camera. Consulta conhecida deriva do cadastro. Não mede acurácia nem webcam física."
+}

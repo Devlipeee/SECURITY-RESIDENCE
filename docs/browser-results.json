@@ -1,0 +1,22 @@
+{
+  "result": "PASS",
+  "browser": "Chromium headless",
+  "desktop": "1440x1000",
+  "mobile": "390x844",
+  "flows": [
+    "cadastro público",
+    "aprovação inicial",
+    "login morador",
+    "cadastro visitante pelo morador",
+    "captura de UMA foto por câmera simulada",
+    "YuNet/SFace reais e armazenamento",
+    "liberação por morador",
+    "edição dos próprios dados",
+    "reconhecimento e acesso autorizado",
+    "área não permitida negada",
+    "histórico admin",
+    "layout mobile"
+  ],
+  "pageErrors": [],
+  "limitation": "Vídeo de câmera simulado derivado de fotografia pública. Não é validação de webcam física, prova de vida ou precisão."
+}

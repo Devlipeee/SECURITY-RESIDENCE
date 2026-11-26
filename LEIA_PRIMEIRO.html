@@ -1,0 +1,781 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Security Residence • Guia completo</title><style>body{font:16px/1.65 system-ui,sans-serif;background:#101725;color:#e5eaf3;margin:auto;max-width:1100px;padding:36px}h1,h2,h3{line-height:1.25;color:#b5cdff}h2{margin-top:40px}a{color:#8fc5ff}pre{padding:18px;background:#070d18;overflow:auto;border-radius:8px}code{font-size:.9em}table{border-collapse:collapse;width:100%;display:block;overflow:auto}th,td{border:1px solid #3b475a;padding:10px;text-align:left}th{background:#202d43}section{border-bottom:2px solid #344463;padding-bottom:35px;margin-bottom:45px}img{max-width:100%;border-radius:12px}</style><body><section><h1>Security Residence — versão 2</h1>
+<p>Aplicação web acadêmica de reconhecimento facial e controle de acesso em condomínios. Revisão preparada em 09/10/2026 para Felipe Alves Santos. Abra <strong>LEIA_PRIMEIRO.html</strong> no navegador para ler o guia completo, as mudanças, os módulos e as evidências de teste.</p>
+<h2>Você já instalou a primeira versão? Comece aqui</h2>
+<p><strong>Não apague nem sobrescreva sua pasta anterior.</strong> Esta revisão usa outro método facial e acrescenta vínculos entre pessoas e responsáveis. A importação preserva contas, hashes de senha e histórico, cria uma cópia de segurança e mantém o original intacto. As fotos do LBPH anterior precisam ser recadastradas no novo método; as amostras antigas permanecem no banco original e no backup, sendo removidas apenas da base de trabalho migrada.</p>
+<ol>
+<li>Encerre o servidor antigo com <strong>Ctrl+C</strong> no terminal onde ele está rodando.</li>
+<li>Extraia todo este ZIP para uma <strong>nova pasta</strong>, por exemplo <code>C:\SecurityResidenceV2</code>. O ZIP contém os arquivos diretamente na raiz: nessa pasta você deverá ver <code>app.py</code>, <code>setup_windows.bat</code> e <code>models</code>.</li>
+<li>Abra o PowerShell nessa pasta. Como você já instalou Python 3.12, execute somente:</li>
+</ol>
+<pre><code class="language-powershell">.\setup_windows.bat
+</code></pre>
+<p>Espere a instalação e o diagnóstico terminarem. Não pressione Ctrl+C durante a instalação.</p>
+<ol>
+<li><strong>Antes de executar a aplicação ou criar outro administrador</strong>, importe o banco antigo:</li>
+</ol>
+<pre><code class="language-powershell">.\importar_dados_windows.bat
+</code></pre>
+<p>Quando o programa pedir o caminho anterior, cole <strong>somente o caminho da pasta</strong>, sem <code>PS</code>, sem <code>&gt;</code> e sem comando <code>cd</code>. No caso mostrado nesta conversa:</p>
+<pre><code class="language-text">C:\Users\marli\OneDrive\Área de Trabalho\security-residence-completo\security-residence
+</code></pre>
+<p>Você também pode informar o caminho completo de <code>instance\residence.sqlite3</code>. O programa não altera a origem. Se já houver banco na pasta da v2, ele cancela em vez de sobrescrever dados. Nesse caso, preserve ambas as pastas e prepare uma pasta nova para importar; não exclua o banco para contornar a proteção sem revisar seu conteúdo.</p>
+<ol>
+<li>Após a mensagem de importação concluída:</li>
+</ol>
+<pre><code class="language-powershell">.\run_windows.bat
+</code></pre>
+<ol>
+<li>Abra <strong>http://127.0.0.1:5000</strong> e entre com o administrador que você já criou: seu e-mail e sua senha anteriores. <strong>Não precisa executar <code>create_admin.bat</code> após importar.</strong></li>
+<li>Se a aparência antiga continuar, use <strong>Ctrl+F5</strong> no navegador e confirme que só o servidor da v2 está rodando.</li>
+<li>Em <strong>Pessoas</strong>, revise os cadastros antigos de visitantes/prestadores: clique em Editar e selecione o morador responsável. A unidade numérica <code>17</code> é associada a <code>Casa 17</code> se essa casa existir no catálogo.</li>
+<li>Use as áreas <strong>Portaria, Academia e Mercado interno</strong>, conforme o perfil. Áreas antigas fora do catálogo, como <code>test</code>, permanecem nos registros históricos, mas não são destinos válidos para novas liberações.</li>
+<li>Recadastre uma foto nítida por pessoa e defina novamente as liberações necessárias pelo painel do morador.</li>
+</ol>
+<p>Recomenda-se executar o banco em pasta local fora de sincronização enquanto estiver aberto. O carregamento dos modelos agora usa bytes lidos pelo Python, inclusive em caminhos com acentos; ainda é necessário validar no seu Windows.</p>
+<h2>Se for uma instalação nova</h2>
+<p>Requisito: Python 3.12 de 64 bits com launcher <code>py</code>, navegador Chrome/Edge e webcam. Internet somente para instalar dependências; os dois modelos faciais estão incluídos no ZIP.</p>
+<pre><code class="language-powershell">.\setup_windows.bat
+.\create_admin.bat
+.\run_windows.bat
+</code></pre>
+<p>Execute <strong>um comando por vez</strong>. No cadastro administrativo, a senha tem de 10 a 128 caracteres e fica invisível no terminal. Não há credenciais padrão. O cadastro público nunca cria administradores.</p>
+<h2>O novo fluxo</h2>
+<ol>
+<li><strong>Página inicial:</strong> o morador informa nome, e-mail, telefone, casa, senha e confirmação.</li>
+<li><strong>Administrador → Solicitações:</strong> confirma o vínculo real com a casa e aprova uma vez. Isso impede que alguém ganhe acesso simplesmente escolhendo qualquer casa na lista.</li>
+<li><strong>Morador → Pessoas da casa:</strong> cadastra familiar, visitante ou prestador. Esses cadastros não dependem de aprovação individual do administrador.</li>
+<li><strong>Foto:</strong> captura uma única imagem ou escolhe um JPG/PNG; confirma o aviso e clica em <strong>Validar e salvar foto</strong>. O sistema precisa confirmar um único rosto nítido e rejeita semelhança com outro cadastro para revisão de duplicidade.</li>
+<li><strong>Liberações:</strong> escolhe a pessoa, marca as áreas permitidas e define início e término em horário da Bahia. Familiares podem ter acesso contínuo até revogação. Visitantes e prestadores exigem período definido.</li>
+<li><strong>Administrador → Portaria:</strong> ativa a webcam, escolhe a área e clica em Verificar acesso. Identificação e autorização são etapas diferentes. Cada tentativa válida de portaria é registrada.</li>
+<li><strong>Histórico e solicitações:</strong> somente o administrador acessa essas páginas e a exportação do histórico.</li>
+<li><strong>Meus dados:</strong> administrador e morador podem atualizar nome, e-mail e telefone ou trocar a senha, confirmando com a senha atual. A alteração encerra a sessão para novo login. Troca de casa é feita pela administração para não permitir mudança de vínculo sem verificação.</li>
+</ol>
+<p>Uma pessoa cadastrada como “Morador da casa” na lista familiar não recebe automaticamente uma conta de painel. Se ela precisar gerenciar os próprios convidados, cria sua conta na página inicial e passa pela aprovação de vínculo.</p>
+<h2>Catálogo demonstrativo e regras iniciais</h2>
+<p><strong>As 50 casas são exemplos, não representam uma lista fornecida por Felipe.</strong> Antes de utilizar em um condomínio, ajuste <code>condominio.json</code> com sua lista real.</p>
+<table>
+<thead>
+<tr>
+<th>Área</th>
+<th>Morador</th>
+<th>Visitante</th>
+<th>Prestador</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Portaria</td>
+<td>Permitida</td>
+<td>Pode receber liberação</td>
+<td>Pode receber liberação</td>
+</tr>
+<tr>
+<td>Academia</td>
+<td>Permitida</td>
+<td>Não</td>
+<td>Não</td>
+</tr>
+<tr>
+<td>Mercado interno</td>
+<td>Permitida</td>
+<td>Pode receber liberação</td>
+<td>Não</td>
+</tr>
+</tbody>
+</table>
+<p>O administrador modifica os perfis permitidos e ativa/desativa áreas na tela <strong>Condomínio</strong>. Os nomes das casas e áreas não são digitados livremente nessa tela. A lista vem do catálogo. Para modificar a lista real: pare o servidor, faça backup, edite as listas do JSON e reinicie. Códigos de áreas devem ser estáveis; não reutilize um código para outro local. Retirar uma casa/área do catálogo a torna indisponível para novas operações, preservando os dados e o histórico. As alterações de permissão por perfil feitas na interface prevalecem sobre os valores iniciais do JSON já importados.</p>
+<p>Se duas contas forem aprovadas na mesma casa, cada morador gerencia <strong>os cadastros que ele criou</strong>. Um morador não edita a conta nem os convidados de outro. O administrador tem visão geral e pode corrigir vínculos.</p>
+<h2>Uma foto e reconhecimento real</h2>
+<p>A v1 usava Haar + LBPH com cinco amostras. A v2 usa <strong>YuNet</strong> para detecção e pontos do rosto, seguido de <strong>SFace</strong> para alinhamento e um vetor de 128 valores. Uma única foto é armazenada como recorte alinhado junto com esse vetor.</p>
+<p>A imagem da tentativa nunca precisa ser idêntica à do cadastro. O sistema compara a semelhança dos vetores. O limiar inicial de cosseno é <strong>0,50</strong>, com diferença mínima <strong>0,08</strong> entre os dois melhores candidatos. São parâmetros de implementação, <strong>não uma precisão medida</strong>. O exemplo oficial do OpenCV utiliza outro limiar em seu contexto; não se deve transferir seus resultados de benchmark para este condomínio.</p>
+<p>Não usamos a lógica do trecho de exemplo que retorna sempre <code>Felipe, 0.95</code>: ela simula um nome quando encontra qualquer rosto. Aqui, detectar um rosto não basta. Desconhecidos, ambiguidades, dados inativos, responsáveis indisponíveis e liberações fora do horário são negados.</p>
+<p>O período limita <strong>novas entradas</strong>, não comprova presença, não acompanha a saída e não retira fisicamente ninguém do local. A liberação é visual. Não há prova de vida: uma fotografia/vídeo pode enganar o sistema, como também demonstrado pelo ensaio com vídeo simulado.</p>
+<h2>Diagnóstico e solução de problemas</h2>
+<pre><code class="language-powershell">.\diagnostico_windows.bat
+</code></pre>
+<p>O resultado fica em <code>instance\relatorio-diagnostico.txt</code>. Falhas internas da aplicação ficam em <code>instance\diagnostico.log</code>, com código para correlacionar à mensagem da tela. Esses arquivos não registram imagens nem senhas. Não é necessário enviar seu banco ou suas fotos para relatar um erro.</p>
+<table>
+<thead>
+<tr>
+<th>Situação</th>
+<th>Como proceder</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup_windows.bat</code> não encontrado</td>
+<td>Use <code>dir</code> e entre na pasta que contém <code>app.py</code>; execute com <code>.\</code></td>
+</tr>
+<tr>
+<td>Python 3.12 ausente</td>
+<td>Instale Python 3.12 64 bits; no launcher usado anteriormente, <code>py install 3.12</code></td>
+</tr>
+<tr>
+<td>Modelo ausente/incompleto</td>
+<td>Extraia o ZIP inteiro, incluindo <code>models</code>; execute diagnóstico</td>
+</tr>
+<tr>
+<td>Erro do OpenCV ou pacote conflitante</td>
+<td>Instale em nova pasta com novo <code>.venv</code> e este requirements; não misture distribuições OpenCV</td>
+</tr>
+<tr>
+<td>Foto sem rosto ou com várias pessoas</td>
+<td>Refaça frontal, perto e com boa luz, mostrando somente a pessoa correta</td>
+</tr>
+<tr>
+<td>Foto escura ou borrada</td>
+<td>Aumente iluminação e estabilize a câmera; verifique a prévia</td>
+</tr>
+<tr>
+<td>Rosto semelhante a outro cadastro</td>
+<td>Revise duplicidades; exclua o cadastro facial incorreto, sem diminuir a proteção só para passar</td>
+</tr>
+<tr>
+<td>Pessoa reconhecida mas negada</td>
+<td>Confira responsável ativo, casa, perfil da área e período da liberação</td>
+</tr>
+<tr>
+<td>Sem cadastro facial após migração</td>
+<td>Esperado: recadastre uma foto usando o novo método</td>
+</tr>
+<tr>
+<td>“Aprovação pendente”</td>
+<td>Administrador deve validar a conta em Solicitações</td>
+</tr>
+<tr>
+<td>Portaria indisponível no morador</td>
+<td>Esperado: morador faz liberações; a portaria é operada pelo administrador</td>
+</tr>
+<tr>
+<td>Limiar inválido ao iniciar</td>
+<td>Remova variáveis antigas de LBPH, caso as tenha definido: <code>Remove-Item Env:SR_FACE_THRESHOLD -ErrorAction SilentlyContinue</code> e idem para <code>SR_FACE_MARGIN</code></td>
+</tr>
+</tbody>
+</table>
+<h2>Testes executados</h2>
+<ul>
+<li>Suíte de backend, autorização, migração e modelos: resultado em <code>docs/test-results.txt</code>.</li>
+<li>Uma foto, YuNet e SFace reais, autorização/negação e rejeição de outra fotografia: <code>docs/face-smoke-results.json</code>.</li>
+<li>Fluxo completo pelas telas, câmera simulada com imagem, salvamento de uma foto, liberação pelo morador, reconhecimento real e histórico: <code>docs/browser-results.json</code>.</li>
+<li>Capturas das telas executadas em <code>docs/tela-*.png</code>, com dados fictícios de teste, não incluídos no banco entregue.</li>
+</ul>
+<p><strong>Windows 11 e webcam física ainda precisam ser verificados no seu computador.</strong> Os ensaios desta entrega foram executados em Linux. As evidências não demonstram precisão de reconhecimento, desempenho em escala ou proteção contra fraude.</p>
+<p>Para repetir a suíte principal:</p>
+<pre><code class="language-powershell">.\test_windows.bat
+</code></pre>
+<h2>Backup, privacidade e autoria</h2>
+<p>Com o servidor encerrado, copie a pasta <code>instance</code> inteira para local protegido. Ela contém banco, hashes de senha, biometria, logs e backups. Não publique essa pasta nem a envie como anexo do TCC. O ZIP entregue não contém seu banco, suas credenciais nem biometria de usuários. Os modelos genéricos são incluídos com licenças e hashes.</p>
+<p>O cadastro facial ativo mantém um recorte e um vetor por pessoa. Ao substituir, a linha anterior é atualizada; ao excluir, ambos são removidos logicamente do banco ativo. Backups e resíduos físicos do SQLite não são apagados por essa operação. Não há criptografia do banco, política automática de retenção nem declaração de conformidade integral com LGPD.</p>
+<p>A aplicação foi elaborada especificamente para o Security Residence com assistência de IA. Os modelos, frameworks e bibliotecas são de terceiros, identificados em <code>docs/GUIA_TECNICO.md</code> e <code>models/</code>. Não afirmar autoria exclusivamente humana nem autoria dos algoritmos/modelos pré-treinados.</p></section><section><h1>Desenvolvimento, mudanças e compreensão do código</h1>
+<h2>1. O que foi alterado e por quê</h2>
+<table>
+<thead>
+<tr>
+<th>Problema ou solicitação</th>
+<th>Implementação da v2</th>
+<th>Limite ou cuidado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cadastro facial e portaria apresentavam falha interna</td>
+<td>Novo módulo YuNet/SFace, arquivos ONNX incluídos e verificados por SHA-256, leitura em memória, diagnóstico e log com referência</td>
+<td>A causa exata no computador de Felipe não foi confirmada sem o traceback original</td>
+</tr>
+<tr>
+<td>Caminho Windows contém “Área de Trabalho”</td>
+<td>Python lê os modelos por <code>Path.read_bytes</code>; OpenCV recebe arrays de bytes, não o caminho</td>
+<td>Testado com nomes acentuados em Linux; precisa de ensaio no Windows</td>
+</tr>
+<tr>
+<td>Cinco capturas eram exigidas</td>
+<td>Um único recorte e um vetor por pessoa na tabela <code>face_profiles</code></td>
+<td>Uma foto reduz a variedade de referência; a precisão não foi medida</td>
+</tr>
+<tr>
+<td>Liberações dependiam do administrador</td>
+<td>Morador cria pessoas vinculadas a si e define períodos/áreas</td>
+<td>Não pode gerir terceiros de outra conta/casa nem inventar novas áreas</td>
+</tr>
+<tr>
+<td>Nome livre de unidade/área gerava dados inválidos</td>
+<td>Catálogo pré-definido e seleção por lista</td>
+<td>Casas 01–50 são exemplos; a lista real não foi fornecida</td>
+</tr>
+<tr>
+<td>Meus dados só permitia senha</td>
+<td>Edição de nome, e-mail e telefone com confirmação por senha</td>
+<td>Unidade e perfil não são editáveis pelo próprio morador</td>
+</tr>
+<tr>
+<td>Histórico/solicitações visíveis ao morador</td>
+<td>Rotas, exportação e menus exclusivamente administrativos</td>
+<td>Morador continua vendo sua lista de pessoas e as liberações delas</td>
+</tr>
+<tr>
+<td>Faltava cadastro público inicial</td>
+<td>Página inicial com formulário; login separado no mesmo site</td>
+<td>Conta pendente até validar vínculo com a casa, sem autoelevação de perfil</td>
+</tr>
+<tr>
+<td>Interface precisava seguir a referência minimalista</td>
+<td>Visual escuro, contraste azul, cartões, tipografia e menu próprios</td>
+<td>Não foram copiados integralmente os templates enviados</td>
+</tr>
+<tr>
+<td>Erro facial ficava genérico</td>
+<td>Erros corrigíveis da foto, falha de instalação e erro interno são distintos</td>
+<td>Log técnico continua restrito ao computador e ao administrador</td>
+</tr>
+<tr>
+<td>Atualização poderia perder dados</td>
+<td>Importação em cópia, backup e migração com versão de esquema</td>
+<td>Fotos antigas exigem nova coleta; permissões legadas precisam de revisão</td>
+</tr>
+</tbody>
+</table>
+<p>Os prints recebidos mostram erros, mas não revelam o stack trace. O caminho acentuado e o uso de <code>CascadeClassifier</code> por nome de arquivo são uma hipótese plausível para o problema anterior. Não é correto afirmar que essa foi a causa comprovada. A nova implementação remove esse ponto, testa os modelos antes do uso e permite obter evidência técnica se outra falha ocorrer.</p>
+<h2>2. Análise dos modelos anexados</h2>
+<p>As seis capturas mostram as telas da v1 e seus erros. O arquivo de texto contém referências de HTML/CSS e exemplos de navegação. Foram úteis a hierarquia visual, tema escuro, campos identificáveis e divisão entre painéis. Não foram aproveitados números fixos de usuários/eventos, promessa de “24/7”, efeito REC sem gravação, bloqueio apenas no JavaScript ou autenticação baseada exclusivamente em <code>localStorage</code>.</p>
+<p>O exemplo Python <code>return "Felipe", 0.95</code> não identifica pessoas; ele entrega uma identidade fixa ao detectar qualquer rosto. Esse comportamento não foi implementado. O exemplo <code>cv2.VideoCapture</code> + <code>imshow</code> é próprio de uma aplicação de desktop e abriria a câmera do servidor; a aplicação web usa <code>getUserMedia</code> para a webcam do navegador, encaminhando o JPEG ao backend.</p>
+<p>Não há cópia de um produto comercial ou projeto pronto com nomes trocados. Há uso declarado de bibliotecas e pesos de modelos pré-treinados, com integração específica às regras do projeto. O processo contou com assistência de IA e precisa ser relatado com transparência no TCC.</p>
+<h2>3. Estrutura efetiva</h2>
+<table>
+<thead>
+<tr>
+<th>Arquivo/pasta</th>
+<th>Responsabilidade</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>app.py</code></td>
+<td>Rotas Flask, autenticação, validações dos formulários e coordenação das operações</td>
+</tr>
+<tr>
+<td><code>access.py</code></td>
+<td>Pertencimento a casa/responsável, políticas, períodos e decisão de autorização</td>
+</tr>
+<tr>
+<td><code>database.py</code></td>
+<td>Conexão SQLite, validação do catálogo, migração e backup prévio</td>
+</tr>
+<tr>
+<td><code>schema.sql</code></td>
+<td>Esquema da base nova, restrições e índices</td>
+</tr>
+<tr>
+<td><code>recognition.py</code></td>
+<td>JPEG, validação de rosto, YuNet, alinhamento, SFace e comparação</td>
+</tr>
+<tr>
+<td><code>maintenance.py</code></td>
+<td>Diagnóstico local e importação sem sobrescrita</td>
+</tr>
+<tr>
+<td><code>condominio.json</code></td>
+<td>Catálogo inicial de casas e áreas</td>
+</tr>
+<tr>
+<td><code>models/</code></td>
+<td>Dois ONNX, licenças originais e manifesto de origem/hashes</td>
+</tr>
+<tr>
+<td><code>templates/</code></td>
+<td>Páginas Jinja com base e tabela de eventos reutilizadas</td>
+</tr>
+<tr>
+<td><code>static/style.css</code></td>
+<td>Flexbox, paleta, formulários, cartões e adaptação de largura</td>
+</tr>
+<tr>
+<td><code>static/camera.js</code></td>
+<td>Ativar/desligar, selecionar uma foto, prévia, salvar e consultar acesso</td>
+</tr>
+<tr>
+<td><code>static/app.js</code></td>
+<td>Confirmações e campos de período contínuo</td>
+</tr>
+<tr>
+<td><code>tests/</code></td>
+<td>Suíte automática, ensaio facial e ensaio opcional de navegador</td>
+</tr>
+<tr>
+<td><code>docs/</code></td>
+<td>Explicações, resultados e capturas de execução</td>
+</tr>
+<tr>
+<td><code>instance/</code></td>
+<td>Criada durante uso: banco, chave, log, relatório e backups; não distribuída</td>
+</tr>
+</tbody>
+</table>
+<p>São seis módulos Python de aplicação com responsabilidades identificáveis. Não há microsserviços, Docker, ORM, SPA ou dependência de serviços externos em tempo de uso. Modelos são locais; a internet é necessária apenas para obter pacotes na instalação inicial.</p>
+<h2>4. Módulos, integração e explicação para a banca</h2>
+<h3>A — Contas e perfis (<code>app.py</code> e templates de entrada)</h3>
+<p><strong>Finalidade:</strong> distinguir operador administrativo de morador e controlar quem pode entrar no painel.</p>
+<p><code>register</code> valida nome, e-mail, senha/confirmacão, aviso e unidade do catálogo. O servidor impõe <code>kind='morador'</code>, <code>active=0</code> e <code>approval='pendente'</code>, mesmo se alguém enviar parâmetros de administrador manualmente. Em Solicitações, o administrador confirma a casa, aprova ou rejeita. A aprovação não exige que ele gerencie todas as visitas depois.</p>
+<p><code>login</code> compara o hash de senha; <code>protect_request</code> reconsulta a conta em cada requisição. Sessão guarda identificador, versão e token CSRF. <code>login_required</code> e verificações de propriedade bloqueiam operações no backend. Alterar senha/dados invalida sessões por incremento de <code>auth_version</code>. O limite persistente de login usa contagem por conta e IP (chaves derivadas com hash), oito falhas em cinco minutos.</p>
+<p><strong>Integração:</strong> <code>g.user</code> é usado nas rotas, na seleção de dados e no menu. Ocultar menus é apenas apresentação; a segurança é aplicada em cada rota.</p>
+<p><strong>Executar/testar:</strong> cadastrar morador na página inicial, tentar login pendente, aprovar como admin e tentar de novo. A suíte e o navegador verificaram esse percurso e tentativas de enviar perfil privilegiado pelo formulário.</p>
+<p><strong>Como explicar:</strong> “A escolha de uma casa não concede autoridade imediatamente. O administrador valida o vínculo uma vez; depois o morador gerencia suas pessoas dentro desse vínculo.”</p>
+<h3>B — Pessoas e casa (<code>app.py</code>, <code>access.py</code> e <code>people.html</code>)</h3>
+<p><strong>Finalidade:</strong> permitir a gestão de familiares, visitantes e prestadores pelo morador.</p>
+<p><code>owner_id</code> aponta para a conta do morador que criou a pessoa; <code>unit_id</code> é obtido da conta responsável no servidor, e não de um campo livre enviado pelo visitante. <code>require_person</code> exige propriedade, unidade correspondente e ausência de credenciais de painel no cadastro subordinado. O administrador pode revisar todos os cadastros. Uma pessoa da casa sem login continua sendo uma identidade válida para reconhecimento e acesso.</p>
+<p><strong>Integração:</strong> o mesmo verificador protege edição, foto, exclusão, desativação e liberação. Desativar responsável também impede acesso de suas pessoas na decisão da portaria. Trocar a casa do responsável não move silenciosamente os convidados: a inconsistência bloqueia o acesso até revisão.</p>
+<p><strong>Executar/testar:</strong> usar dois moradores de casas distintas; criar uma visita para cada; tentar abrir a URL do outro. Foram testadas URLs e POSTs de edição, foto, permissão, exclusão e ativação de terceiros, todos bloqueados.</p>
+<p><strong>Como explicar:</strong> “O vínculo é conferido no banco a cada ação. Isso evita que trocar um número na URL permita editar outra pessoa.”</p>
+<h3>C — Catálogo e políticas (<code>database.py</code>, <code>access.py</code>, <code>condominio.json</code>)</h3>
+<p><strong>Finalidade:</strong> separar infraestrutura do condomínio de dados digitados por moradores.</p>
+<p>A lista real deve ser fornecida em JSON; a entrega contém catálogo demonstrativo explícito. A aplicação insere/reencontra casas e áreas sem apagar as antigas. <code>listed</code> indica pertencimento ao catálogo atual; itens retirados continuam disponíveis para relações históricas, mas deixam de ser oferecidos nas operações novas. <code>area_policy</code> define se um perfil pode utilizar uma área, com ajustes pelo administrador na tela Condomínio.</p>
+<p><strong>Integração:</strong> a seleção da casa usa apenas unidades listadas; as opções de liberação combinam perfil da pessoa, perfil do responsável e área ativa. As políticas são rechecadas na portaria, não só ao salvar a liberação.</p>
+<p><strong>Executar/testar:</strong> tentar inserir <code>test</code> como nova área por POST; a rota não cria área por texto livre. Revogar visitante de uma política existente passa a negar as próximas tentativas, inclusive com uma liberação antiga gravada. Esses cenários foram executados.</p>
+<p><strong>Como explicar:</strong> “O catálogo limita as escolhas; a política determina que perfis podem usar cada área. São verificações diferentes.”</p>
+<h3>D — Liberações (<code>access.py</code>, rota <code>permissions</code>)</h3>
+<p><strong>Finalidade:</strong> determinar onde e quando uma pessoa vinculada pode entrar.</p>
+<p><code>save_grants</code> valida o responsável, a área e o período; atualiza o conjunto de permissões dentro da transação. Visitante e prestador exigem datas. Familiar pode ter opção contínua, implementada com término técnico em 31/12/2099, e pode ser revogado a qualquer momento. Contas principais de moradores aprovados usam a política de morador diretamente.</p>
+<p><code>authorize</code> exige área ativa/listada, pessoa ativa/aprovada, casa válida e política de perfil. Para pessoas vinculadas, também exige responsável ativo/aprovado e da mesma unidade, política do responsável e permissão <code>início &lt;= agora &lt; término</code>. O administrador ativo tem acesso às áreas ativas/listadas no protótipo.</p>
+<p><strong>Integração:</strong> é chamada após reconhecimento, sem receber nomes fabricados ou confiança simulada. O horário digitado em UTC−3 é armazenado em UTC padronizado. Desconhecidos nunca chegam a uma autorização positiva.</p>
+<p><strong>Executar/testar:</strong> liberar Portaria e testar Academia, término exato, instante anterior ao início, revogação e desativação. A suíte verificou limites de horário e o navegador verificou autorização/negação por área.</p>
+<p><strong>Como explicar:</strong> “Reconhecer identifica um cadastro. Autorizar cruza esse cadastro com área, perfil, responsável e horário. O término limita entradas futuras, sem monitorar a permanência física.”</p>
+<h3>E — Uma foto e identificação (<code>recognition.py</code> e <code>camera.js</code>)</h3>
+<p><strong>Finalidade:</strong> substituir o reconhecimento anterior por extração de características com uma única imagem de referência.</p>
+<p>Fluxo: captura do navegador ou arquivo → redimensionamento/JPEG → limites de formato/dimensões → YuNet → exatamente um rosto → tamanho mínimo e alinhamento → contraste/nitidez → SFace → vetor normalizado de 128 <code>float32</code> → PNG alinhado e vetor no banco.</p>
+<p><code>FaceEngine.load</code> usa <code>Path.read_bytes</code>, confere SHA-256 dos dois modelos e chama a sobrecarga do OpenCV que recebe buffers. Esse caminho evita depender de APIs nativas de abertura por nomes acentuados. Os modelos são mantidos em memória; uma trava coordena seu uso entre requisições concorrentes do Waitress.</p>
+<p><code>identify</code> calcula o produto escalar de vetores normalizados (similaridade de cosseno), ordena candidatos e aplica limiar e margem. O melhor candidato abaixo do limiar é desconhecido; resultados próximos entre duas identidades são ambíguos. Similaridade não é probabilidade nem porcentagem de precisão. Os limiares 0,50/0,08 são iniciais e não foram calibrados para o condomínio.</p>
+<p>O cadastro possui chave primária <code>person_id</code>: salvar outra foto substitui atomicamente imagem/vetor. Se a nova foto falha, a anterior permanece. A aplicação compara também com outros cadastros e bloqueia semelhança acima do limiar para revisão de duplicidade; isso é uma heurística conservadora, sujeita a falso bloqueio. Não comprova identidade civil.</p>
+<p><strong>Integração:</strong> o módulo retorna vetor ou erro de entrada/configuração. A rota de cadastro grava uma linha; a portaria identifica e chama <code>authorize</code>. Imagens de tentativas não são armazenadas. Não há fallback que autorize só porque detectou um rosto.</p>
+<p><strong>Executar/testar:</strong> uma foto no cadastro; depois verificação na portaria. Os modelos reais foram executados tanto no ensaio HTTP quanto no navegador com vídeo simulado. Outra fotografia pública foi rejeitada. Foram verificados caminho acentuado, modelo ausente, vetor inválido e substituição sem perda em falha. Esses resultados não equivalem a testes com sua webcam ou pessoas desconhecidas no condomínio.</p>
+<p><strong>Como explicar:</strong> “YuNet encontra o rosto e pontos de alinhamento. SFace transforma o rosto em um vetor. Comparamos esse vetor às referências e só depois verificamos a autorização.”</p>
+<h3>F — Eventos, administração e diagnóstico (<code>app.py</code>, <code>maintenance.py</code>)</h3>
+<p><strong>Finalidade:</strong> registrar decisões e permitir diagnóstico sem apresentar stack traces ao usuário final.</p>
+<p>Um evento armazena pessoa opcional, área, operador, resultado, motivo, modelo, similaridade e instante UTC. Se a pessoa não é identificada, a referência pessoal permanece nula. O evento é confirmado antes de retornar autorização. Erros de captura com uma área válida geram tentativa negada; requisições sem autenticação/CSRF ou área válida são erros de requisição. CSV inclui até 10.000 eventos filtrados e protege prefixos que poderiam virar fórmulas.</p>
+<p>Histórico/CSV e solicitações são exclusivamente administrativos. Morador vê contagens dos seus cadastros e de pessoas com período vigente; essa contagem não é garantia de acesso, pois outras verificações ainda se aplicam.</p>
+<p>O diagnóstico verifica integridade dos modelos e executa inferência sintética, sem chamar isso de precisão. Falhas da aplicação têm referência aleatória no log rotativo local, sem imagens/senhas. <code>maintenance.import_database</code> abre a origem somente para leitura, usa backup SQLite para uma cópia temporária, migra, confere referências e só então torna a cópia o banco da v2. Não sobrescreve um destino existente.</p>
+<p><strong>Executar/testar:</strong> testar falha de processamento, consultar log e histórico; importar base v1 de teste e comparar hash da origem, credenciais e histórico. A importação foi testada inclusive quanto à recusa de sobrescrita. Os dados reais de Felipe não foram acessados ou migrados nesta conversa.</p>
+<p><strong>Como explicar:</strong> “A evidência distingue falha técnica, rejeição biométrica e falta de permissão. O banco anterior fica preservado durante a atualização.”</p>
+<h2>5. Requisitos efetivamente implementados</h2>
+<table>
+<thead>
+<tr>
+<th>ID</th>
+<th>Requisito</th>
+<th>Módulo</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RF01</td>
+<td>Cadastro público de morador com análise inicial</td>
+<td>A</td>
+</tr>
+<tr>
+<td>RF02</td>
+<td>Login/logout e alteração de dados/senha</td>
+<td>A</td>
+</tr>
+<tr>
+<td>RF03</td>
+<td>Gerenciar pessoas vinculadas ao morador</td>
+<td>B</td>
+</tr>
+<tr>
+<td>RF04</td>
+<td>Casas e áreas pré-cadastradas</td>
+<td>C</td>
+</tr>
+<tr>
+<td>RF05</td>
+<td>Políticas por perfil administradas centralmente</td>
+<td>C</td>
+</tr>
+<tr>
+<td>RF06</td>
+<td>Liberações por área e período pelo morador</td>
+<td>D</td>
+</tr>
+<tr>
+<td>RF07</td>
+<td>Capturar, substituir e excluir uma foto por pessoa</td>
+<td>E</td>
+</tr>
+<tr>
+<td>RF08</td>
+<td>Identificar e decidir acesso na portaria</td>
+<td>D/E</td>
+</tr>
+<tr>
+<td>RF09</td>
+<td>Histórico e CSV exclusivos do administrador</td>
+<td>F</td>
+</tr>
+<tr>
+<td>RF10</td>
+<td>Diagnóstico e importação de base anterior</td>
+<td>F</td>
+</tr>
+<tr>
+<td>RNF01</td>
+<td>Backend Python/Flask local e dados relacionais</td>
+<td>Todos</td>
+</tr>
+<tr>
+<td>RNF02</td>
+<td>Interface PT-BR com Flexbox responsivo</td>
+<td>Templates/static</td>
+</tr>
+<tr>
+<td>RNF03</td>
+<td>Hash de senha, sessão, CSRF e autorização no servidor</td>
+<td>A/B</td>
+</tr>
+<tr>
+<td>RNF04</td>
+<td>Atomicidade e integridade referencial</td>
+<td>Banco/rotas</td>
+</tr>
+<tr>
+<td>RNF05</td>
+<td>Falha fechada, sem autorizar por detecção</td>
+<td>D/E/F</td>
+</tr>
+<tr>
+<td>RNF06</td>
+<td>Dados biométricos fora da pasta pública</td>
+<td>Banco/E</td>
+</tr>
+<tr>
+<td>RNF07</td>
+<td>Testes repetíveis e resultados registrados</td>
+<td>tests/docs</td>
+</tr>
+</tbody>
+</table>
+<h2>6. Modelo de dados</h2>
+<p>O diagrama resumido está em <code>dados.svg</code>. <code>schema.sql</code> é a definição exata. Principais relações:</p>
+<table>
+<thead>
+<tr>
+<th>Tabela</th>
+<th>Chave / campos essenciais</th>
+<th>Relações</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>units</td>
+<td>id, name único, listed</td>
+<td>1 casa para várias pessoas</td>
+</tr>
+<tr>
+<td>people</td>
+<td>id, identifier único, email único opcional, name, kind, unit_id, owner_id, phone, password_hash, active, approval, auth_version, created_at, reviewed_by, reviewed_at</td>
+<td>owner_id e reviewed_by referenciam people; unit_id referencia units</td>
+</tr>
+<tr>
+<td>areas</td>
+<td>id, name único, active, listed, code</td>
+<td>Referenciada por política, permissões e eventos</td>
+</tr>
+<tr>
+<td>area_policy</td>
+<td>PK composta area_id/kind, enabled</td>
+<td>Perfil elegível a uma área</td>
+</tr>
+<tr>
+<td>permissions</td>
+<td>PK composta person_id/area_id, starts_at, ends_at, created_by</td>
+<td>Liberação individual e responsável por salvar</td>
+</tr>
+<tr>
+<td>face_profiles</td>
+<td>PK person_id, image, embedding, model, updated_at, recorded_by, notice_acknowledged</td>
+<td>Uma linha/foto por identidade; coletor referencia people</td>
+</tr>
+<tr>
+<td>access_events</td>
+<td>id, person_id opcional, area_id, operator_id, allowed, reason, similarity, algorithm, distance legado, created_at</td>
+<td>Identidade conhecida ou nula, área e operador</td>
+</tr>
+<tr>
+<td>login_attempts</td>
+<td>key hash, failures, last_at</td>
+<td>Contagem por conta/IP, incluindo contas inexistentes</td>
+</tr>
+</tbody>
+</table>
+<p>Não há classe de domínio Pessoa/Permissão na implementação. Portanto não foi inventado um diagrama de classes de domínio. A classe <code>FaceEngine</code> tem estado real (modelos e trava) e as classes <code>FaceInputError</code>/<code>FaceSetupError</code> distinguem erros; o restante usa funções e registros relacionais. O DER, os casos de uso e o fluxo representam a organização adotada.</p>
+<h3>Compatibilidade da base anterior</h3>
+<p>O esquema v2 usa <code>PRAGMA user_version=2</code>. A migração adiciona colunas, mantém IDs, contas, senhas e eventos, padroniza unidades estritamente numéricas quando há correspondência e cria catálogo/políticas. Nenhum e-mail é enviado. As antigas tabelas <code>requests</code> e <code>face_samples</code>, quando existentes, ficam como legado: solicitações antigas não alimentam a nova análise de contas; amostras LBPH são removidas da base ativa após backup e exigem nova foto. O histórico antigo preserva o campo <code>distance</code>; eventos novos usam <code>similarity</code> e <code>algorithm</code>, sem reinterpretar a distância LBPH como SFace.</p>
+<p>Os nomes exibidos nos eventos vêm dos cadastros atuais; não há fotografia imutável de todos os dados pessoais por evento. O sistema não pretende ser uma trilha de auditoria forense completa.</p>
+<h2>7. Recursos e custos</h2>
+<table>
+<thead>
+<tr>
+<th>Recurso</th>
+<th>Utilização</th>
+<th>Custo medido nesta entrega</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Notebook/desktop e webcam</td>
+<td>Captura, servidor e banco</td>
+<td>Não informado</td>
+</tr>
+<tr>
+<td>Python, Flask, OpenCV, NumPy, SQLite, Waitress</td>
+<td>Execução local</td>
+<td>Nenhuma compra de licença foi registrada; não há total de custo medido</td>
+</tr>
+<tr>
+<td>Modelos YuNet/SFace incluídos</td>
+<td>Inferência facial em CPU</td>
+<td>Sem contratação de API nesta arquitetura</td>
+</tr>
+<tr>
+<td>Internet</td>
+<td>Instalação das dependências</td>
+<td>Não medido</td>
+</tr>
+<tr>
+<td>Energia/armazenamento</td>
+<td>Operação e dados locais</td>
+<td>Não medido</td>
+</tr>
+<tr>
+<td>Desenvolvimento/revisão/ensaios de Felipe</td>
+<td>Esforço acadêmico</td>
+<td>Horas não apontadas</td>
+</tr>
+<tr>
+<td>Portão, relé, hospedagem</td>
+<td>Não utilizados</td>
+<td>Não aplicável ao escopo implementado</td>
+</tr>
+</tbody>
+</table>
+<p>O ZIP inclui aproximadamente 39 MB de pesos antes da compressão; é maior que a primeira versão por esse motivo. Não há comparação de preço ou desempenho com CondoMob/Control iD. Registre equipamentos reais, horas e despesas com comprovantes antes de calcular custos.</p>
+<h2>8. Dependências, modelos e autoria</h2>
+<p>Dependências diretas: Flask 3.1.2, Werkzeug 3.1.9, OpenCV contrib headless 4.12.0.88, NumPy 2.2.6 e Waitress 3.0.2. SQLite vem com Python. Jinja, Click, Blinker, ItsDangerous e MarkupSafe são transitivas do Flask/Werkzeug. O pacote contrib foi mantido para continuidade da distribuição OpenCV; a implementação nova utiliza FaceDetectorYN/FaceRecognizerSF, não <code>cv2.face.LBPHFaceRecognizer</code>.</p>
+<p><code>models/manifest.json</code> registra URLs, tamanhos e SHA-256 dos arquivos obtidos do OpenCV Zoo. As licenças fornecidas pelos diretórios de YuNet e SFace estão incluídas, sem remover avisos. O autor da aplicação não treinou nem criou esses modelos. A adequação de dados/biometria ao uso real exige avaliação própria; não é declarada conformidade integral com LGPD.</p>
+<p>Fontes técnicas:</p>
+<ul>
+<li>API e exemplo oficial YuNet/SFace: https://docs.opencv.org/doc/doxygen/html/d0/dd4/tutorial_dnn_face.html</li>
+<li>Sobrecarga por buffer de FaceRecognizerSF: https://docs.opencv.org/doc/doxygen/html/da/d09/classcv_1_1FaceRecognizerSF.html</li>
+<li>SFace no OpenCV Zoo: https://github.com/opencv/opencv_zoo/tree/main/models/face_recognition_sface</li>
+<li>YuNet no OpenCV Zoo: https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet</li>
+<li>Flask e SQLite: https://flask.palletsprojects.com/en/stable/tutorial/database/</li>
+<li>Imagens públicas de ensaio: https://scikit-image.org/docs/0.25.x/api/skimage.data.html</li>
+</ul>
+<p>Modelos pré-treinados, bibliotecas, assistência de IA e a contribuição de integração devem ser distinguidos na apresentação acadêmica.</p>
+<h2>9. O que permanece fora do escopo</h2>
+<p>Sem prova de vida, saída/permanência física, portão real, recuperação de senha por e-mail, multi-condomínio, SaaS, reconhecimento contínuo, alertas externos, criptografia do banco, retenção automática, aferição de precisão ou benchmark de carga. A operação preparada é local (<code>127.0.0.1</code>) e supervisionada. Não expor à internet alterando apenas o endereço de escuta.</p>
+<p>Uma foto pode ser insuficiente para variações grandes de ângulo/iluminação. Se a pessoa legítima for rejeitada, registre a falha, ajuste a captura e faça ensaios independentes. Não afrouxe limiares sem avaliar também falsos aceites.</p></section><section><h1>Testes e roteiro de validação</h1>
+<h2>Evidências desta entrega</h2>
+<p>Os ensaios abaixo foram efetivamente executados no ambiente de desenvolvimento Linux, com Python 3.12.14, OpenCV 4.12.0 e NumPy 2.2.6. Eles não equivalem a validação em Windows 11 nem em câmera física. A máquina de Felipe ainda precisa cumprir o roteiro manual.</p>
+<table>
+<thead>
+<tr>
+<th>Ensaio</th>
+<th>Resultado observado</th>
+<th>Limite da evidência</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>unittest discover -s tests -v</code></td>
+<td>31 testes passaram; execução registrada de 5,963 s</td>
+<td>Esse tempo é da suíte, não latência facial</td>
+</tr>
+<tr>
+<td>Modelos em caminho com acentos</td>
+<td>Carregamento e inferência concluídos</td>
+<td>Executado no Linux; ainda validar Windows</td>
+</tr>
+<tr>
+<td>Importação da base anterior de teste</td>
+<td>Hash da origem inalterado, senha válida, histórico preservado, backup criado; destino existente rejeitado</td>
+<td>Usou base representativa de ensaio, não o banco privado do usuário</td>
+</tr>
+<tr>
+<td>Integração com YuNet/SFace reais</td>
+<td>Uma imagem cadastrada; consulta conhecida autorizada; área incompatível negada; outro rosto negado</td>
+<td>Fotografias públicas estáticas; consulta conhecida deriva da foto cadastrada</td>
+</tr>
+<tr>
+<td>Navegador Chromium</td>
+<td>Fluxo completo, nenhuma exceção JavaScript, telas de 1440×1000 e 390×844</td>
+<td>Câmera simulada e dados de teste; não webcam física</td>
+</tr>
+</tbody>
+</table>
+<p>Arquivos com resultados: <code>test-results.txt</code>, <code>face-smoke-results.json</code> e <code>browser-results.json</code>. As imagens <code>tela-*.png</code> são capturas da aplicação rodando durante esse ensaio. Os nomes, números e a fotografia de astronauta dessas telas pertencem ao teste, não a moradores reais.</p>
+<h3>O que os testes automatizados verificam</h3>
+<p><code>test_system.py</code> cobre autenticação, CSRF, limitação de tentativas, cadastro público sem elevação de perfil, aprovação, separação entre moradores, bloqueio de alterações em cadastros alheios, dados pessoais, troca de senha, políticas de áreas, início e fim das liberações, estado da pessoa/responsável, registro de decisão e falha de processamento, catálogo e escape HTML.</p>
+<p>Os testes de gravação/substituição de foto usam uma extração facial controlada para isolar as transações do banco. O teste de decisão com vetores sintéticos verifica a passagem identificação → autorização → registro. Esses casos não demonstram acurácia do modelo. Há também testes reais de inicialização dos modelos. <code>test_import.py</code> testa importação, compatibilidade e preservação da origem.</p>
+<p><code>face_smoke_optional.py</code> complementa esses testes com o modelo real. Usa <code>skimage.data.astronaut()</code> e <code>skimage.data.camera()</code>. A similaridade da consulta conhecida foi 0,998352 e a da outra fotografia 0,157260 nesta execução. São valores de cosseno de dois exemplos; não são porcentagens de certeza, FAR, FRR ou precisão do sistema.</p>
+<p><code>browser_smoke_optional.cjs</code> verifica página inicial, solicitação de conta, aprovação administrativa, login do morador, visitante, captura de uma foto, gravação real, liberação, edição dos próprios dados, reconhecimento autorizado, área negada, histórico administrativo e layout móvel.</p>
+<h2>Repetir a suíte principal no Windows</h2>
+<p>Após instalar as dependências, na pasta do projeto:</p>
+<pre><code class="language-powershell">.\test_windows.bat
+.\diagnostico_windows.bat
+</code></pre>
+<p>O primeiro deve concluir com <code>OK</code>; não confunda a mensagem de pausa do BAT com aprovação dos testes. Leia o resumo imediatamente anterior. Os bancos de ensaio são temporários e não substituem seu cadastro real.</p>
+<p>O diagnóstico confere arquivos e hashes dos modelos, executa inferência e valida o catálogo. O relatório fica em <code>instance\relatorio-diagnostico.txt</code>. Isso não testa a webcam nem calibra o reconhecimento.</p>
+<h2>Roteiro manual obrigatório na sua máquina</h2>
+<p>Use pessoas que conheçam a finalidade do ensaio. Mantenha um operador supervisionando. Não conecte um portão físico.</p>
+<table>
+<thead>
+<tr>
+<th>Passo</th>
+<th>Operação</th>
+<th>Resultado esperado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Importar a versão anterior em pasta nova</td>
+<td>Administrador entra com a mesma senha; histórico antigo disponível</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Cadastrar um novo morador pela página inicial</td>
+<td>Conta fica pendente e não ganha acesso escolhendo uma casa</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Administrador confirma o vínculo na tela Solicitações</td>
+<td>Morador aprovado consegue entrar</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Morador abre Pessoas da casa e cadastra visitante</td>
+<td>Unidade deriva da conta; não existe escolha livre de casa</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Tentar abrir <code>/history</code>, <code>/requests</code>, <code>/settings</code> como morador</td>
+<td>Acesso bloqueado pelo servidor</td>
+</tr>
+<tr>
+<td>6</td>
+<td>Em Foto, ativar webcam e capturar um rosto nítido</td>
+<td>Uma foto aparece na prévia; o aviso precisa ser marcado</td>
+</tr>
+<tr>
+<td>7</td>
+<td>Validar e salvar foto</td>
+<td>Mensagem de sucesso; cadastro facial aparece na pessoa</td>
+</tr>
+<tr>
+<td>8</td>
+<td>Salvar sem rosto, foto desfocada ou duas pessoas</td>
+<td>Rejeição; a foto válida anterior é preservada</td>
+</tr>
+<tr>
+<td>9</td>
+<td>Morador libera Portaria para o visitante, com período atual</td>
+<td>Liberação aparece com data inicial/final</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Administrador abre Portaria e verifica o visitante</td>
+<td>Pessoa reconhecida, autorização e evento no histórico</td>
+</tr>
+<tr>
+<td>11</td>
+<td>Selecionar Academia, não permitida para visitante no catálogo inicial</td>
+<td>Negação mesmo que a pessoa seja identificada</td>
+</tr>
+<tr>
+<td>12</td>
+<td>Revogar a liberação, testar fora do período ou desativar a pessoa</td>
+<td>Negação e motivo no histórico</td>
+</tr>
+<tr>
+<td>13</td>
+<td>Apresentar pessoa não cadastrada</td>
+<td>Acesso negado; eventual falso aceite deve ser registrado como falha</td>
+</tr>
+<tr>
+<td>14</td>
+<td>Desativar o morador responsável e tentar o acesso do convidado</td>
+<td>Negação mesmo que a liberação individual esteja vigente</td>
+</tr>
+<tr>
+<td>15</td>
+<td>Morador tenta editar pessoa de outra conta</td>
+<td>Bloqueio; não basta ocultar o botão</td>
+</tr>
+<tr>
+<td>16</td>
+<td>Alterar nome, telefone/e-mail em Meus dados com senha atual</td>
+<td>Dados salvos e novo login solicitado; perfil/casa não mudam</td>
+</tr>
+<tr>
+<td>17</td>
+<td>Apagar cadastro facial pelo botão correspondente</td>
+<td>A pessoa deixa de ser identificável por essa referência</td>
+</tr>
+<tr>
+<td>18</td>
+<td>Reiniciar o servidor</td>
+<td>Contas, foto e liberações persistem</td>
+</tr>
+</tbody>
+</table>
+<p>Repita 6–13 com a webcam real em iluminação e posições diferentes. Não substitua esse teste por apresentar a mesma foto à câmera; isso verifica reprodução de imagem, não desempenho com pessoas ao vivo.</p>
+<h2>Quando aparecer um erro</h2>
+<ol>
+<li>Anote tela, ação, horário e referência exibida. Não apague o banco.</li>
+<li>Execute <code>diagnostico_windows.bat</code> e leia o relatório.</li>
+<li>Se câmera não abrir, confirme permissão do navegador e use <code>http://127.0.0.1:5000</code>. Feche outros programas usando a webcam. A opção de escolher JPG/PNG ajuda a separar erro da câmera de erro do processamento.</li>
+<li>Se a foto for recusada por qualidade, capture uma imagem frontal, nítida, com um único rosto bem iluminado.</li>
+<li>Se houver falha interna, consulte <code>instance\diagnostico.log</code>. Para solicitar suporte, envie o relatório e o trecho relacionado à referência. Não envie sua senha, banco completo nem fotografias pessoais.</li>
+<li>Arquivo de modelo ausente ou alterado: extraia novamente a pasta <code>models</code> do ZIP original. Não substitua pesos por um arquivo com outro nome apenas para contornar a validação.</li>
+</ol>
+<h2>Ensaios opcionais de desenvolvimento</h2>
+<p>Não são necessários para o uso da aplicação. Eles acrescentam dependências de teste, ausentes de <code>requirements.txt</code> deliberadamente.</p>
+<pre><code class="language-powershell">.\.venv\Scripts\python.exe -m pip install scikit-image==0.25.2
+.\.venv\Scripts\python.exe tests\face_smoke_optional.py
+.\.venv\Scripts\python.exe tests\make_test_video.py
+</code></pre>
+<p>Para o teste de navegador, instale Node.js e Playwright em ambiente de desenvolvimento. Na raiz do projeto:</p>
+<pre><code class="language-powershell">npm install --no-save playwright
+npx playwright install chromium
+.\.venv\Scripts\python.exe tests\browser_server_optional.py
+</code></pre>
+<p>Esse servidor é descartável, usa a porta 5001 e possui credencial pública exclusivamente de teste. Não o use como servidor do condomínio. Em outro PowerShell, na mesma pasta:</p>
+<pre><code class="language-powershell">$env:SR_TEST_VIDEO = (Resolve-Path .\camera-teste.y4m).Path
+node tests\browser_smoke_optional.cjs
+</code></pre>
+<p>O script grava novamente as imagens de teste em <code>docs</code>. Encerre o servidor de teste com Ctrl+C ao terminar. O vídeo representa uma fotografia estática pública e demonstra justamente por que não há prova de vida.</p>
+<h2>Como avaliar no TCC sem inventar resultados</h2>
+<p>Monte um protocolo antes da coleta: número de participantes, consentimento/informação, câmera, distância, iluminação, quantidade de tentativas e regra de classificação. Separe a foto de cadastro das capturas de teste. Registre identidade esperada, identidade retornada, área, autorização esperada, decisão, motivo e condições. Avalie reconhecimento e autorização separadamente.</p>
+<table>
+<thead>
+<tr>
+<th>Sessão</th>
+<th>Participante codificado</th>
+<th>Condição</th>
+<th>Identidade esperada/obtida</th>
+<th>Decisão esperada/obtida</th>
+<th>Tempo medido</th>
+<th>Observação</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>A preencher</td>
+<td>A preencher</td>
+<td>A preencher</td>
+<td>A preencher</td>
+<td>A preencher</td>
+<td>Somente se cronometrado</td>
+<td>A preencher</td>
+</tr>
+</tbody>
+</table>
+<p>Calcule taxas apenas com denominadores explícitos e amostra documentada. Relate falsos aceites, falsas rejeições e testes não realizados. Os 31 testes de software não substituem essa avaliação biométrica. Não houve ensaio de carga, prova de vida, operação de portão físico ou certificação de segurança.</p></section><h2>Telas da aplicação em execução</h2><p>Dados fictícios e câmera simulada nos ensaios. Não representam moradores reais.</p><h3>Inicial</h3><img alt="Tela inicial" src="docs/tela-inicial.png"><h3>Morador</h3><img alt="Tela morador" src="docs/tela-morador.png"><h3>Foto</h3><img alt="Tela foto" src="docs/tela-foto.png"><h3>Liberacao</h3><img alt="Tela liberacao" src="docs/tela-liberacao.png"><h3>Portaria</h3><img alt="Tela portaria" src="docs/tela-portaria.png"></body></html>
